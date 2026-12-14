@@ -1,0 +1,22 @@
+const assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("node:fs");
+let listener,receive,closed,posts=[],disconnects=0,connections=0;
+const port={onMessage:{addListener:f=>receive=f},onDisconnect:{addListener:f=>closed=f},postMessage:m=>posts.push(JSON.stringify(m)),disconnect:()=>disconnects++};
+const runtime={id:"test",getURL:p=>"chrome-extension://test/"+p,onMessage:{addListener:f=>listener=f},connectNative:name=>{assert.equal(name,"com.flowpilot.bridge");connections++;return port;}};
+vm.runInNewContext(fs.readFileSync("background.js","utf8"),{chrome:{runtime}});
+const sender={id:"test",url:runtime.getURL("popup.html")};
+function send(action,s=sender){let reply;listener({action,secret:"SYNTHETIC_SECRET"},s,r=>reply=r);return reply;}
+assert.equal(send("bridge-connect",{id:"other",url:sender.url}),undefined);
+assert.equal(send("bridge-connect",{id:"test",url:"https://example.invalid"}),undefined);
+assert.equal(connections,0);
+assert.equal(send("bridge-connect").connected,true);
+assert.equal(send("bridge-connect").ready,false);
+assert.equal(connections,1);
+assert.deepEqual(posts,['{"action":"ping"}']);
+receive({ok:true,status:"ready"});
+assert.equal(send("bridge-status").ready,true);
+assert.equal(send("unknown"),undefined);
+assert.equal(send("bridge-disconnect").connected,false);
+assert.equal(disconnects,1);
+send("bridge-connect");closed();
+assert.equal(send("bridge-status").connected,false);
+console.log("Background bridge tests passed");
