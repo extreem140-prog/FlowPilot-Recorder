@@ -25,6 +25,8 @@ jobs:
             node --check $file
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+      - name: Privacy smoke tests
+        run: node tests/privacy.cjs
       - name: Package extension
         shell: pwsh
         run: |
