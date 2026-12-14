@@ -10,7 +10,7 @@ public partial class MainWindow : Window {
  static readonly Regex PathPattern = new(@"\A(?:html|body|div|span|a|button|input|select|textarea|label|fieldset|legend|table|tbody|thead|tr|td|th|ul|ol|li|section|article|main|nav|form|dialog|p|svg|path|i|strong|small|h1|h2|h3):nth-of-type\([1-9][0-9]{0,3}\)( > (?:html|body|div|span|a|button|input|select|textarea|label|fieldset|legend|table|tbody|thead|tr|td|th|ul|ol|li|section|article|main|nav|form|dialog|p|svg|path|i|strong|small|h1|h2|h3):nth-of-type\([1-9][0-9]{0,3}\))*\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
  public MainWindow(){InitializeComponent();Grid.ItemsSource=steps;PreviewKeyDown+=(sender,e)=>{if(e.Key==System.Windows.Input.Key.F9){Grid.CancelEdit();Status.Text="Редактирование остановлено. Автоматическое выполнение не подключено.";e.Handled=true;}else if(e.Key==System.Windows.Input.Key.F8){Status.Text="Автоматическое выполнение пока недоступно. Используйте инспектор Chrome.";e.Handled=true;}};}
  void Import(object sender,RoutedEventArgs e){
- var dlg=new OpenFileDialog{Filter="JSON (*.json)|*.json"};if(dlg.ShowDialog()!=true)return;
+ var dlg=new OpenFileDialog{Filter="JSON (*.json)|*.json",AddToRecent=false};if(dlg.ShowDialog()!=true)return;
  try{if(new FileInfo(dlg.FileName).Length>20*1024*1024)throw new InvalidDataException("Файл слишком большой");
  using var doc=JsonDocument.Parse(File.ReadAllBytes(dlg.FileName));var root=doc.RootElement;
  if(root.GetProperty("version").GetInt32() is not (1 or 2 or 3))throw new InvalidDataException("Версия не поддерживается");
@@ -21,7 +21,7 @@ public partial class MainWindow : Window {
  next.Add(new Step{Action=action,Selector=selector,Tag=tag,Enabled=!item.TryGetProperty("enabled",out var enabled)||enabled.ValueKind!=JsonValueKind.False});}
  steps.Clear();foreach(var s in next)steps.Add(s);Status.Text=$"Импортировано: {steps.Count}";}
  catch(Exception ex){Status.Text="Ошибка импорта: "+ex.GetType().Name;}}
- void Export(object sender,RoutedEventArgs e){Grid.CommitEdit();Grid.CommitEdit(System.Windows.Controls.DataGridEditingUnit.Row,true);var dlg=new SaveFileDialog{Filter="JSON (*.json)|*.json",FileName="flowpilot-scenario.json"};if(dlg.ShowDialog()!=true)return;try{File.WriteAllText(dlg.FileName,JsonSerializer.Serialize(new{version=3,events=steps},new JsonSerializerOptions{PropertyNamingPolicy=JsonNamingPolicy.CamelCase,WriteIndented=true}));Status.Text="Сценарий сохранён";}catch(Exception ex){Status.Text="Ошибка экспорта: "+ex.GetType().Name;}}
+ void Export(object sender,RoutedEventArgs e){Grid.CommitEdit();Grid.CommitEdit(System.Windows.Controls.DataGridEditingUnit.Row,true);var dlg=new SaveFileDialog{Filter="JSON (*.json)|*.json",FileName="flowpilot-scenario.json",AddToRecent=false};if(dlg.ShowDialog()!=true)return;try{File.WriteAllText(dlg.FileName,JsonSerializer.Serialize(new{version=3,events=steps},new JsonSerializerOptions{PropertyNamingPolicy=JsonNamingPolicy.CamelCase,WriteIndented=true}));Status.Text="Сценарий сохранён";}catch(Exception ex){Status.Text="Ошибка экспорта: "+ex.GetType().Name;}}
  async void CheckBridge(object sender,RoutedEventArgs e){try{Status.Text=await LocalBridgeProbe.CheckAsync()?"Локальный Bridge доступен":"Bridge не активен";}catch(Exception){Status.Text="Ошибка проверки Bridge";}}
  void ConfigureBridge(object sender,RoutedEventArgs e){
  var idBox=new System.Windows.Controls.TextBox{Margin=new Thickness(12),MaxLength=32};
@@ -36,6 +36,7 @@ public partial class MainWindow : Window {
  if(picker.ShowDialog()!=true)return;
  try{BridgeSetup.Register(idBox.Text.Trim(),picker.FileName);Status.Text="Регистрация выполнена. Проверьте соединение в расширении Chrome.";}catch(Exception ex){Status.Text="Ошибка настройки: "+ex.GetType().Name;}
  }
+ void ClearScenario(object sender,RoutedEventArgs e){Grid.CancelEdit();steps.Clear();Status.Text="Сценарий очищен из рабочего окна.";} 
  void Up(object sender,RoutedEventArgs e){int i=Grid.SelectedIndex;if(i>0){steps.Move(i,i-1);Grid.SelectedIndex=i-1;}}
  void Down(object sender,RoutedEventArgs e){int i=Grid.SelectedIndex;if(i>=0&&i<steps.Count-1){steps.Move(i,i+1);Grid.SelectedIndex=i+1;}}
  void Remove(object sender,RoutedEventArgs e){int i=Grid.SelectedIndex;if(i>=0)steps.RemoveAt(i);}
