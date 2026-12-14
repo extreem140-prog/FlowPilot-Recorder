@@ -1,22 +1,53 @@
 "use strict";
 importScripts("scenario.js","storage.js");
-let port=null, ready=false;
-function disconnect(){stopTrainer();const p=port;port=null;ready=false;if(p)p.disconnect();}
-chrome.runtime.onMessage.addListener((m,s,reply)=>{
- if(s.id!==chrome.runtime.id||s.url!==chrome.runtime.getURL("popup.html"))return;
- if(m.action==="bridge-connect"){
-  if(!port){try{const p=chrome.runtime.connectNative("com.flowpilot.bridge");port=p;ready=false;p.onMessage.addListener(x=>{if(port!==p)return;if(x?.protocol===1&&["stop","resume"].includes(x.action)){if(ready)trainer?.postMessage({action:x.action});return;}ready=x?.ok===true&&x.status==="ready";});p.onDisconnect.addListener(()=>{void chrome.runtime.lastError;if(port===p){stopTrainer();port=null;ready=false;}});p.postMessage({action:"ping"});}catch{disconnect();}}
-  reply({connected:!!port,ready});
- }else if(m.action==="bridge-disconnect"){disconnect();reply({connected:false,ready:false});}
- else if(m.action==="bridge-status"){reply({connected:!!port,ready});}
-});
+let port=null, ready=false, trainer=null, handshakeTimer;
 
-let trainer=null;
 function stopTrainer(){
  const old=trainer;
  trainer=null;
  old?.disconnect();
 }
+function disconnect(){
+ clearTimeout(handshakeTimer);
+ const old=port;
+ port=null;
+ ready=false;
+ stopTrainer();
+ old?.disconnect();
+}
+function connect(){
+ const current=chrome.runtime.connectNative("com.flowpilot.bridge");
+ port=current;
+ handshakeTimer=setTimeout(()=>{if(port===current&&!ready)disconnect();},5000);
+ current.onDisconnect.addListener(()=>{
+  void chrome.runtime.lastError;
+  if(port!==current)return;
+  port=null;
+  disconnect();
+ });
+ current.onMessage.addListener(message=>{
+  if(port!==current)return;
+  if(!ready){
+   if(message?.protocol!==1||message.ok!==true||message.status!=="ready")return disconnect();
+   clearTimeout(handshakeTimer);
+   ready=true;
+   return;
+  }
+  if(message?.protocol!==1||!["stop","resume"].includes(message.action)||
+     Object.keys(message).length!==2)return disconnect();
+  try{trainer?.postMessage({action:message.action});}catch{stopTrainer();}
+ });
+ current.postMessage({action:"ping"});
+}
+chrome.runtime.onMessage.addListener((m,s,reply)=>{
+ if(s.id!==chrome.runtime.id||s.url!==chrome.runtime.getURL("popup.html"))return;
+ if(m.action==="bridge-connect"){
+  if(!port)try{connect();}catch{disconnect();}
+ }else if(m.action==="bridge-disconnect")disconnect();
+ else if(m.action!=="bridge-status")return;
+ reply({connected:!!port,ready});
+});
+
 chrome.runtime.onConnect.addListener(client=>{
  if(client.sender?.id!==chrome.runtime.id ||
     client.sender.url!==chrome.runtime.getURL("trainer.html") ||

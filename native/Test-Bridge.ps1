@@ -10,7 +10,7 @@ try {
  if(-not $p.Start()){throw 'Cannot start bridge'}
  $writer=[IO.BinaryWriter]::new($p.StandardInput.BaseStream)
  $reader=[IO.BinaryReader]::new($p.StandardOutput.BaseStream)
- foreach($case in @(@{json='{"action":"ping"}';ok=$true;status='ready'},@{json='{"action":"unknown"}';ok=$false;status='unsupported'},@{json='{';ok=$false;status='invalid_json'})){
+ foreach($case in @(@{json='{"action":"ping"}';ok=$true;status='ready'},@{json='{"action":"ping","extra":"SYNTHETIC"}';ok=$false;status='unsupported'},@{json='{"action":"unknown"}';ok=$false;status='unsupported'},@{json='{';ok=$false;status='invalid_json'})){
   $bytes=[Text.Encoding]::UTF8.GetBytes($case.json)
   $writer.Write([uint32]$bytes.Length);$writer.Write($bytes);$writer.Flush()
   $length=$reader.ReadUInt32()
@@ -20,7 +20,14 @@ try {
   $reply=[Text.Encoding]::UTF8.GetString($body)|ConvertFrom-Json
   if($reply.ok -ne $case.ok -or $reply.status -ne $case.status){throw 'Unexpected response'}
  }
+ # With stdin held open, a competing profile must exit instead of advertising readiness.
+ $other=[Diagnostics.Process]::new()
+ $other.StartInfo=$p.StartInfo
+ try{
+  if(!$other.Start()){throw 'Cannot start competing bridge'}
+  if(!$other.WaitForExit(4000) -or $other.ExitCode -eq 0){throw 'Second bridge accepted'}
+ }finally{if(!$other.HasExited){$other.Kill()};$other.Dispose()}
  $p.StandardInput.Close()
  if(-not $p.WaitForExit(5000) -or $p.ExitCode -ne 0){throw 'Bridge did not exit cleanly'}
- Write-Output 'All three bridge protocol tests passed.'
+ Write-Output 'Bridge protocol and exclusivity tests passed.'
 } finally {if(-not $p.HasExited){$p.Kill()};$p.Dispose()}

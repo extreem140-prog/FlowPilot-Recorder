@@ -36,7 +36,7 @@ const assert=require("node:assert/strict");
    chrome.runtime.connectNative=()=>({
     onMessage:{addListener:f=>globalThis.receive=f},
     onDisconnect:{addListener:f=>globalThis.drop=f},
-    postMessage:()=>globalThis.receive({ok:true,status:"ready"}),disconnect(){}
+    postMessage:()=>globalThis.receive({ok:true,status:"ready",protocol:1}),disconnect(){}
    });
   });
   await page.click("#record");

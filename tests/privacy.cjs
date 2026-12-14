@@ -7,7 +7,7 @@ assert.ok(!manifest.host_permissions?.length);
 assert.ok(!manifest.optional_host_permissions?.length);
 assert.ok(manifest.content_security_policy.extension_pages.includes("connect-src 'none'"));
 assert.ok(manifest.content_security_policy.extension_pages.includes("form-action 'none'"));
-for(const file of ["recorder.js","popup.js","editor.js","background.js"]){
+for(const file of fs.readdirSync(".").filter(name=>name.endsWith(".js"))){
  const src=fs.readFileSync(file,"utf8");
  assert.ok(!/\b(?:fetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|captureVisibleTab|clipboard\s*\.)/.test(src),file+": prohibited API");
 }

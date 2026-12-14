@@ -1,8 +1,8 @@
 const assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("node:fs");
-let listener,receive,closed,posts=[],disconnects=0,connections=0;
+let onConnect,expire,listener,receive,closed,posts=[],disconnects=0,connections=0;
 const port={onMessage:{addListener:f=>receive=f},onDisconnect:{addListener:f=>closed=f},postMessage:m=>posts.push(JSON.stringify(m)),disconnect:()=>disconnects++};
-const runtime={onConnect:{addListener(){}},id:"test",getURL:p=>"chrome-extension://test/"+p,onMessage:{addListener:f=>listener=f},connectNative:name=>{assert.equal(name,"com.flowpilot.bridge");connections++;return port;}};
-vm.runInNewContext(fs.readFileSync("background.js","utf8"),{chrome:{runtime},importScripts(){}});
+const runtime={onConnect:{addListener:f=>onConnect=f},id:"test",getURL:p=>"chrome-extension://test/"+p,onMessage:{addListener:f=>listener=f},connectNative:name=>{assert.equal(name,"com.flowpilot.bridge");connections++;return port;}};
+vm.runInNewContext(fs.readFileSync("background.js","utf8"),{chrome:{runtime},importScripts(){},setTimeout:f=>expire=f,clearTimeout(){}});
 const sender={id:"test",url:runtime.getURL("popup.html")};
 function send(action,s=sender){let reply;listener({action,secret:"SYNTHETIC_SECRET"},s,r=>reply=r);return reply;}
 assert.equal(send("bridge-connect",{id:"other",url:sender.url}),undefined);
@@ -12,11 +12,25 @@ assert.equal(send("bridge-connect").connected,true);
 assert.equal(send("bridge-connect").ready,false);
 assert.equal(connections,1);
 assert.deepEqual(posts,['{"action":"ping"}']);
-receive({ok:true,status:"ready"});
+receive({ok:true,status:"ready",protocol:1});
 assert.equal(send("bridge-status").ready,true);
 assert.equal(send("unknown"),undefined);
 assert.equal(send("bridge-disconnect").connected,false);
 assert.equal(disconnects,1);
 send("bridge-connect");closed();
+assert.equal(send("bridge-status").connected,false);
+send("bridge-connect");expire();
+assert.equal(send("bridge-status").connected,false);
+send("bridge-connect");receive({ok:true,status:"ready"});
+assert.equal(send("bridge-status").connected,false);
+send("bridge-connect");receive({ok:true,status:"ready",protocol:1});
+let commands=[],stopped=false;
+onConnect({sender:{...sender,url:runtime.getURL("trainer.html"),frameId:0},name:"training",
+ onDisconnect:{addListener(){}},disconnect:()=>stopped=true,postMessage:x=>commands.push(x.action)});
+receive({protocol:1,action:"resume"});
+receive({protocol:1,action:"stop"});
+receive({protocol:1,action:"resume",extra:"SYNTHETIC"});
+assert.deepEqual(commands,["armed","resume","stop"]);
+assert.equal(stopped,true);
 assert.equal(send("bridge-status").connected,false);
 console.log("Background bridge tests passed");
