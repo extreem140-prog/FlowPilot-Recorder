@@ -110,3 +110,11 @@ function badge(tabId,text,title){
  chrome.action.setBadgeText({tabId,text}).catch(()=>{});
  chrome.action.setTitle({tabId,title}).catch(()=>{});
 }
+
+// The document can be frozen before it receives a visibility event.
+chrome.tabs.onActivated.addListener(({tabId})=>{
+ if(guideTab!==null&&tabId!==guideTab)stopTrainer();
+});
+chrome.tabs.onRemoved.addListener(tabId=>{
+ if(tabId===guideTab)stopTrainer();
+});

@@ -2,7 +2,7 @@ const assert=require("node:assert/strict"),vm=require("node:vm"),fs=require("nod
 let onConnect,expire,listener,receive,closed,posts=[],disconnects=0,connections=0;
 const port={onMessage:{addListener:f=>receive=f},onDisconnect:{addListener:f=>closed=f},postMessage:m=>posts.push(JSON.stringify(m)),disconnect:()=>disconnects++};
 const runtime={onConnect:{addListener:f=>onConnect=f},id:"test",getURL:p=>"chrome-extension://test/"+p,onMessage:{addListener:f=>listener=f},connectNative:name=>{assert.equal(name,"com.flowpilot.bridge");connections++;return port;}};
-vm.runInNewContext(fs.readFileSync("background.js","utf8"),{chrome:{runtime},importScripts(){},setTimeout:f=>expire=f,clearTimeout(){}});
+vm.runInNewContext(fs.readFileSync("background.js","utf8"),{chrome:{runtime,tabs:{onActivated:{addListener(){}},onRemoved:{addListener(){}}}},importScripts(){},setTimeout:f=>expire=f,clearTimeout(){}});
 const sender={id:"test",url:runtime.getURL("popup.html")};
 function send(action,s=sender){let reply;listener({action,secret:"SYNTHETIC_SECRET"},s,r=>reply=r);return reply;}
 assert.equal(send("bridge-connect",{id:"other",url:sender.url}),undefined);
