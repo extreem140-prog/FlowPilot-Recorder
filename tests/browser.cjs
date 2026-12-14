@@ -3,13 +3,17 @@ const assert=require("node:assert/strict");
 (async()=>{
  const real=process.env.GITHUB_ACTIONS==="true" && process.platform==="win32";
  const root=real?require("node:path").resolve("out/extension"):process.cwd();
- function pipe(action){
+ function pipe(action,attempt=0){
   return new Promise((resolve,reject)=>{
    const code=action==="resume"?2:3;
    const socket=require("node:net").connect("\\\\.\\pipe\\FlowPilot.Status.v1");
    socket.setTimeout(3000,()=>socket.destroy(Error("IPC timeout")));
    socket.once("connect",()=>socket.write(Buffer.from([code])));
-   socket.once("error",reject);
+   socket.once("error",err=>{
+    if(["EBUSY","ENOENT"].includes(err.code)&&attempt<10)
+     setTimeout(()=>resolve(pipe(action,attempt+1)),25);
+    else reject(err);
+   });
    socket.once("data",data=>{
     socket.destroy();
     if(data[0]===code)resolve();else reject(Error("IPC error"));
@@ -37,6 +41,22 @@ const assert=require("node:assert/strict");
   });
   const popup=await context.newPage();
   await popup.goto("chrome-extension://"+origin+"/popup.html");
+  const editor=await context.newPage();
+  await editor.goto("chrome-extension://"+origin+"/editor.html");
+  const item={action:"click",tag:"button",selector:"html:nth-of-type(1) > body:nth-of-type(1) > main:nth-of-type(1) > button:nth-of-type(1)",extra:"SYNTHETIC"};
+  const fixture={name:"example.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({version:3,events:[item]}))};
+  await editor.setInputFiles("#file",fixture);
+  await editor.getByText("Пауза",{exact:true}).click();
+  await editor.locator("#rows tr").first().locator("input").uncheck();
+  await editor.locator("#rows tr").first().getByText("↓").click();
+  const download=editor.waitForEvent("download");
+  await editor.click("#save");
+  const output=JSON.parse(require("node:fs").readFileSync(await (await download).path(),"utf8"));
+  assert.equal(output.events[0].extra,undefined);
+  assert.equal(output.events[1].action,"checkpoint");
+  assert.equal(output.events[1].enabled,false);
+  await editor.close();
+  await popup.bringToFront();
   await popup.click("#bridge");
   for(let i=0;i<30;i++){
    await popup.click("#bridgeStatus");

@@ -49,6 +49,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           npx playwright install chromium --no-shell
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/record.cjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tests/browser.cjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./native/Unregister-Bridge.ps1
