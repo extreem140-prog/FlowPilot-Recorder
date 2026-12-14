@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FlowPilot Recorder",
-  "version": "0.7.1",
+  "version": "0.9.0",
   "description": "Local structural UI recorder and read-only inspection",
   "permissions": [
     "activeTab",
@@ -11,5 +11,8 @@
   ],
   "action": {
     "default_popup": "popup.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'"
   }
 }
