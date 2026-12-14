@@ -21,6 +21,9 @@ jobs:
       - name: Test local IPC
         shell: pwsh
         run: ./native/Test-LocalStatus.ps1 -Executable ./out/native/FlowPilot.Bridge.exe
+      - name: WPF hotkey registration, dispatch, cleanup and conflict
+        timeout-minutes: 2
+        run: ./tests/hotkeys.ps1
       - name: Check JavaScript
         shell: pwsh
         run: |
@@ -41,7 +44,7 @@ jobs:
           New-Item -ItemType Directory -Path out/extension -Force
           Copy-Item manifest.json,trainer.html,trainer.js,scenario.js,storage.js,popup.html,popup.js,recorder.js,editor.html,editor.js,background.js,README.txt out/extension/
           Copy-Item native/Register-Bridge.ps1,native/Unregister-Bridge.ps1 out/native/
-          Copy-Item Setup-FlowPilot.ps1,README.txt,PRIVACY.md out/
+          Copy-Item Setup-FlowPilot.ps1,README.txt,PRIVACY.md,ACCEPTANCE.ru.md out/
       - name: Chrome extension with real native host
         timeout-minutes: 5
         run: |
