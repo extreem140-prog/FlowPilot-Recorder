@@ -1,5 +1,5 @@
-# Native Bridge 0.12.0
-The current-user pipe forwards fixed training controls. Browser input supports ping only.
+# Native Bridge 0.13.0
+The current-user pipe forwards fixed training controls. Browser input supports ping and progress-v1. Valid progress updates have no reply. The progress=1 handshake flag advertises support. The separate current-user FlowPilot.Progress.v1 pipe accepts byte 1 and returns a state byte followed by the current step and total as two little-endian UInt16 values. States 0–10 are idle, armed, running, manual, done, stopped, changed, missing, blocked, timed out and inactive. No history is stored.
 Build on Windows with .NET 8 SDK: `dotnet publish native/FlowPilot.Bridge.csproj -c Release -r win-x64 --self-contained true`.
 Register using Register-Bridge.ps1 with the exact extension ID from chrome://extensions and the published EXE path. Registration is per Windows user, not administrator. Do not bypass organization restrictions.
 Unregister by deleting HKCU\Software\Google\Chrome\NativeMessagingHosts\com.flowpilot.bridge and the generated native-host.json under LocalAppData\FlowPilot.

@@ -46,6 +46,19 @@ internal static class Program {
                 Find<CheckBox>("CompactMode").IsChecked=true;
                 Verify(grid.Visibility==Visibility.Collapsed && Find<Button>("EmergencyStop").IsVisible,
                        "Compact stop control");
+                using(var feed=new NamedPipeServerStream("FlowPilot.Progress.v1",PipeDirection.InOut,
+                    1,PipeTransmissionMode.Byte,PipeOptions.Asynchronous|PipeOptions.CurrentUserOnly)){
+                    using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                    await feed.WaitForConnectionAsync(timeout.Token);
+                    var request=new byte[1];
+                    await feed.ReadExactlyAsync(request,timeout.Token);
+                    Verify(request[0]==1,"Progress request");
+                    await feed.WriteAsync(new byte[]{3,2,0,3,0},timeout.Token);
+                    while(Find<TextBlock>("ProgressCount").Text!="2 / 3")
+                        await Task.Delay(20,timeout.Token);
+                    Verify(Find<TextBlock>("ProgressState").Text.Contains("вручную") &&
+                           Find<ProgressBar>("PlaybackBar").Value==2,"Manual progress");
+                }
                 using(var pipe=new NamedPipeServerStream("FlowPilot.Status.v1",PipeDirection.InOut,
                     1,PipeTransmissionMode.Byte,PipeOptions.Asynchronous|PipeOptions.CurrentUserOnly)){
                     using var timeout=new CancellationTokenSource(TimeSpan.FromSeconds(4));

@@ -47,7 +47,7 @@ try {
    var root = doc.RootElement;
    if (progress.Accept(root)) continue;
    bool ping = root.ValueKind == JsonValueKind.Object && root.EnumerateObject().Count()==1 && root.TryGetProperty("action", out var action) && action.ValueKind == JsonValueKind.String && action.GetString() == "ping";
-   response = JsonSerializer.SerializeToUtf8Bytes(new { ok = ping, protocol = 1, progress = 1, version = "0.12.0", status = ping ? "ready" : "unsupported" });
+   response = JsonSerializer.SerializeToUtf8Bytes(new { ok = ping, protocol = 1, progress = 1, version = "0.13.0", status = ping ? "ready" : "unsupported" });
   } catch (JsonException) {
    response = JsonSerializer.SerializeToUtf8Bytes(new { ok = false, status = "invalid_json" });
   }

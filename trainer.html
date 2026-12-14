@@ -16,19 +16,19 @@ main{background:#edf4fa;border-radius:10px;padding:20px;display:flex;flex-wrap:w
 #play,#play:hover{background:#155793;color:white}
 #delay{width:95px}#file{max-width:100%}
 output{display:block;font-weight:600;min-height:3em;padding:6px 0}
-small{display:block;margin-top:16px;color:#405973}
+iframe{width:100%;height:155px;border:1px solid #bfd0e3;border-radius:10px;margin-top:10px;pointer-events:none}small{display:block;margin-top:16px;color:#405973}
 </style>
 </head>
 <body>
 <h1>Тренажёр FlowPilot</h1>
-<p>Запишите переходы между двумя учебными разделами или откройте сценарий. Для запуска подключите Windows через значок расширения.</p>
+<p>Запишите переходы между учебными страницами или откройте сценарий. Для запуска подключите Windows через значок расширения.</p>
 <nav aria-label="Сценарий">
 <button id="record">Новая запись</button>
 <button id="finish" disabled>Завершить запись</button>
 <button id="export" disabled>Скачать JSON</button>
 <a href="editor.html" target="_blank" rel="noopener">Редактор</a>
 </nav>
-<div><input type="file" id="file" aria-label="Открыть учебный сценарий" accept=".json"><button id="sample">Пример</button></div>
+<div><input type="file" id="file" aria-label="Открыть учебный сценарий" accept=".json"><button id="sample">Пример</button><button id="route">Три страницы</button></div>
 <div>
 <label>Пауза, мс <input id="delay" type="number" min="200" max="5000" value="800"></label>
 <button id="arm" disabled>Подготовить</button>
@@ -36,7 +36,8 @@ small{display:block;margin-top:16px;color:#405973}
 <button id="stop">Стоп</button>
 </div>
 <output id="state" role="status">Ожидание сценария</output>
-<main><button type="button">Раздел А</button><button type="button">Раздел Б</button><p id="section">Начало</p></main>
+<main><button type="button">Раздел А</button><button type="button">Раздел Б</button><button type="button">Итог</button><p id="section">Начало</p></main>
+<iframe id="lesson" title="Учебный экран" tabindex="-1" hidden></iframe>
 <small>Контрольная дата через год для проверки врачом — <span id="date"></span>. Применимость определяет врач. Все клинические решения и сохранение только вручную.</small>
 <script src="scenario.js"></script><script src="trainer.js"></script>
 </body></html>
