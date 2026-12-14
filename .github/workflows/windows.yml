@@ -30,6 +30,8 @@ jobs:
           }
       - name: Privacy smoke tests
         run: node tests/privacy.cjs
+      - name: Test background bridge
+        run: node tests/background.cjs
       - name: Package extension
         shell: pwsh
         run: |
