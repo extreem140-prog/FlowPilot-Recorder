@@ -1,6 +1,10 @@
 using System.Buffers.Binary;
 using System.Text.Json;
 using System.IO;
+if(OperatingSystem.IsWindows() && args is ["--unregister-owned-bridge"]){
+ Environment.ExitCode=Registration.RemoveOwned();
+ return;
+}
 using var input = Console.OpenStandardInput();
 using var output = Console.OpenStandardOutput();
 using var shutdown = new CancellationTokenSource();
@@ -47,7 +51,7 @@ try {
    var root = doc.RootElement;
    if (progress.Accept(root)) continue;
    bool ping = root.ValueKind == JsonValueKind.Object && root.EnumerateObject().Count()==1 && root.TryGetProperty("action", out var action) && action.ValueKind == JsonValueKind.String && action.GetString() == "ping";
-   response = JsonSerializer.SerializeToUtf8Bytes(new { ok = ping, protocol = 1, progress = 1, version = "0.13.0", status = ping ? "ready" : "unsupported" });
+   response = JsonSerializer.SerializeToUtf8Bytes(new { ok = ping, protocol = 1, progress = 1, version = "0.13.1", status = ping ? "ready" : "unsupported" });
   } catch (JsonException) {
    response = JsonSerializer.SerializeToUtf8Bytes(new { ok = false, status = "invalid_json" });
   }

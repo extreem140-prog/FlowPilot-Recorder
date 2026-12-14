@@ -1,6 +1,6 @@
 $ErrorActionPreference='Stop'
-$key='HKCU:\Software\Google\Chrome\NativeMessagingHosts\com.flowpilot.bridge'
-if(Test-Path -LiteralPath $key){Remove-Item -LiteralPath $key -Force}
-$file=Join-Path $env:LOCALAPPDATA 'FlowPilot\native-host.json'
-if(Test-Path -LiteralPath $file){Remove-Item -LiteralPath $file -Force}
-Write-Output 'FlowPilot bridge registration removed.'
+$exe=Join-Path $PSScriptRoot 'FlowPilot.Bridge.exe'
+if(!(Test-Path -LiteralPath $exe -PathType Leaf)){throw 'Run this script from the published native folder.'}
+& $exe --unregister-owned-bridge
+if($LASTEXITCODE -ne 0){throw 'Could not check or remove registration.'}
+Write-Output 'Registration removed if owned by this copy.'

@@ -61,7 +61,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tests/browser.cjs
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          ./native/Unregister-Bridge.ps1
+          ./out/native/Unregister-Bridge.ps1
       - name: Build installer and portable distribution
         shell: pwsh
         run: |
@@ -69,7 +69,7 @@ jobs:
           if (!(Test-Path $compiler)) { choco install innosetup -y --no-progress }
           & $compiler setup.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Compress-Archive out/* dist/FlowPilot-0.13.0-win-x64-portable.zip
+          Compress-Archive out/* dist/FlowPilot-0.13.1-win-x64-portable.zip
           Get-ChildItem dist -File | Get-FileHash -Algorithm SHA256 | ForEach-Object {
             "$($_.Hash)  $(Split-Path $_.Path -Leaf)"
           } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
@@ -77,7 +77,7 @@ jobs:
         run: ./tests/package.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: FlowPilot-0.13.0-Windows-x64
+          name: FlowPilot-0.13.1-Windows-x64
           compression-level: 0
           path: dist/
           if-no-files-found: error

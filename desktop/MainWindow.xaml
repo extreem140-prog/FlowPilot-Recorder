@@ -1,9 +1,9 @@
-<Window x:Class="FlowPilot.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="FlowPilot Desktop 0.13.0" Width="1100" Height="720" MinWidth="760" MinHeight="560" Background="#F3F6FA">
+<Window x:Class="FlowPilot.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="FlowPilot Desktop 0.13.1" Width="1100" Height="720" MinWidth="760" MinHeight="560" Background="#F3F6FA">
 <DockPanel Margin="24">
 <StackPanel DockPanel.Dock="Top">
 <StackPanel x:Name="Header">
 <TextBlock Text="FlowPilot" FontSize="30" FontWeight="SemiBold" Foreground="#172B45"/>
-<TextBlock Text="Локальный редактор сценариев • 0.13.0" Margin="0,4,0,20"/>
+<TextBlock Text="Локальный редактор сценариев • 0.13.1" Margin="0,4,0,20"/>
 </StackPanel>
 <WrapPanel x:Name="LibraryBar" Margin="0,0,0,10">
 <TextBlock Text="Библиотека " FontWeight="SemiBold" VerticalAlignment="Center"/>

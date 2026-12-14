@@ -29,12 +29,16 @@ public partial class MainWindow : Window {
  panel.Children.Add(new System.Windows.Controls.TextBlock{Text="ID расширения из chrome://extensions",Margin=new Thickness(12)});
  panel.Children.Add(idBox);
  var dialog=new Window{Title="Настройка Chrome",Width=460,Height=190,Owner=this,WindowStartupLocation=WindowStartupLocation.CenterOwner,Content=panel};
- var ok=new System.Windows.Controls.Button{Content="Выбрать Bridge EXE",Margin=new Thickness(12),IsDefault=true};
+ var bundled=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"..","native","FlowPilot.Bridge.exe"));
+ var ok=new System.Windows.Controls.Button{Content=File.Exists(bundled)?"Подключить мост этой сборки":"Выбрать Bridge EXE",Margin=new Thickness(12),IsDefault=true};
  panel.Children.Add(ok);ok.Click+=(s,a)=>{dialog.DialogResult=true;};
  if(dialog.ShowDialog()!=true)return;
- var picker=new OpenFileDialog{Filter="FlowPilot Bridge|FlowPilot.Bridge.exe",InitialDirectory=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"..","native"))};
+ if(!File.Exists(bundled)){
+ var picker=new OpenFileDialog{AddToRecent=false,Filter="FlowPilot Bridge|FlowPilot.Bridge.exe",InitialDirectory=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"..","native"))};
  if(picker.ShowDialog()!=true)return;
- try{BridgeSetup.Register(idBox.Text.Trim(),picker.FileName);Status.Text="Регистрация выполнена. Проверьте соединение в расширении Chrome.";}catch(Exception){Status.Text="Ошибка настройки. Проверьте ID и путь к мосту.";}
+ bundled=picker.FileName;
+ }
+ try{BridgeSetup.Register(idBox.Text.Trim(),bundled);Status.Text="Регистрация выполнена. Проверьте соединение в расширении Chrome.";}catch(Exception){Status.Text="Ошибка настройки. Проверьте ID и путь к мосту.";}
  }
  async void CheckAll(object sender,RoutedEventArgs e){
  var valid=steps.Count<=5000 && steps.All(ScenarioFile.Valid);
