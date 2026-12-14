@@ -1,0 +1,29 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Windows;
+using Microsoft.Win32;
+namespace FlowPilot;
+public partial class MainWindow : Window {
+ readonly ObservableCollection<Step> steps = new();
+ static readonly Regex PathPattern = new(@"\A[a-z][a-z0-9]*:nth-of-type\([1-9][0-9]*\)( > [a-z][a-z0-9]*:nth-of-type\([1-9][0-9]*\))*\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+ public MainWindow(){InitializeComponent();Grid.ItemsSource=steps;}
+ void Import(object sender,RoutedEventArgs e){
+ var dlg=new OpenFileDialog{Filter="JSON (*.json)|*.json"};if(dlg.ShowDialog()!=true)return;
+ try{if(new FileInfo(dlg.FileName).Length>20*1024*1024)throw new InvalidDataException("Файл слишком большой");
+ using var doc=JsonDocument.Parse(File.ReadAllBytes(dlg.FileName));var root=doc.RootElement;
+ if(root.GetProperty("version").GetInt32() is not (1 or 2 or 3))throw new InvalidDataException("Версия не поддерживается");
+ var events=root.GetProperty("events");if(events.GetArrayLength()>5000)throw new InvalidDataException("Слишком много шагов");
+ var next=new List<Step>();foreach(var item in events.EnumerateArray()){
+ var action=item.GetProperty("action").GetString()??"";var selector=item.GetProperty("selector").GetString()??"";var tag=item.GetProperty("tag").GetString()??"";
+ if(action is not ("click" or "field-change" or "dblclick")||selector.Length>12000||!PathPattern.IsMatch(selector)||!Regex.IsMatch(tag,@"\A[a-z][a-z0-9]*\z"))throw new InvalidDataException("Некорректный шаг");
+ next.Add(new Step{Action=action,Selector=selector,Tag=tag,Enabled=!item.TryGetProperty("enabled",out var enabled)||enabled.ValueKind!=JsonValueKind.False});}
+ steps.Clear();foreach(var s in next)steps.Add(s);Status.Text=$"Импортировано: {steps.Count}";}
+ catch(Exception ex){Status.Text="Ошибка импорта: "+ex.GetType().Name;}}
+ void Export(object sender,RoutedEventArgs e){Grid.CommitEdit();Grid.CommitEdit(System.Windows.Controls.DataGridEditingUnit.Row,true);var dlg=new SaveFileDialog{Filter="JSON (*.json)|*.json",FileName="flowpilot-scenario.json"};if(dlg.ShowDialog()!=true)return;try{File.WriteAllText(dlg.FileName,JsonSerializer.Serialize(new{version=3,events=steps},new JsonSerializerOptions{PropertyNamingPolicy=JsonNamingPolicy.CamelCase,WriteIndented=true}));Status.Text="Сценарий сохранён";}catch(Exception ex){Status.Text="Ошибка экспорта: "+ex.GetType().Name;}}
+ void Up(object sender,RoutedEventArgs e){int i=Grid.SelectedIndex;if(i>0){steps.Move(i,i-1);Grid.SelectedIndex=i-1;}}
+ void Down(object sender,RoutedEventArgs e){int i=Grid.SelectedIndex;if(i>=0&&i<steps.Count-1){steps.Move(i,i+1);Grid.SelectedIndex=i+1;}}
+ void Remove(object sender,RoutedEventArgs e){int i=Grid.SelectedIndex;if(i>=0)steps.RemoveAt(i);}
+}
+public sealed class Step{public string Action{get;set;}="";public string Selector{get;set;}="";public string Tag{get;set;}="";public bool Enabled{get;set;}=true;}
