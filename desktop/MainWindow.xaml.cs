@@ -17,11 +17,11 @@ public partial class MainWindow : Window {
  var events=root.GetProperty("events");if(events.GetArrayLength()>5000)throw new InvalidDataException("Слишком много шагов");
  var next=new List<Step>();foreach(var item in events.EnumerateArray()){
  var action=item.GetProperty("action").GetString()??"";var selector=item.GetProperty("selector").GetString()??"";var tag=item.GetProperty("tag").GetString()??"";
- if(action is not ("click" or "field-change" or "dblclick")||selector.Length>12000||!PathPattern.IsMatch(selector)||tag!=selector.Split(" > ").Last().Split(':')[0]||!Regex.IsMatch(tag,@"\A(?:html|body|div|span|a|button|input|select|textarea|label|fieldset|legend|table|tbody|thead|tr|td|th|ul|ol|li|section|article|main|nav|form|dialog|p|svg|path|i|strong|small|h1|h2|h3)\z"))throw new InvalidDataException("Некорректный шаг");
- next.Add(new Step{Action=action,Selector=selector,Tag=tag,Enabled=!item.TryGetProperty("enabled",out var enabled)||enabled.ValueKind!=JsonValueKind.False});}
+ if(action is not ("click" or "field-change" or "dblclick" or "wait" or "checkpoint")||selector.Length>12000||!PathPattern.IsMatch(selector)||tag!=selector.Split(" > ").Last().Split(':')[0]||!Regex.IsMatch(tag,@"\A(?:html|body|div|span|a|button|input|select|textarea|label|fieldset|legend|table|tbody|thead|tr|td|th|ul|ol|li|section|article|main|nav|form|dialog|p|svg|path|i|strong|small|h1|h2|h3)\z"))throw new InvalidDataException("Некорректный шаг");
+ next.Add(new Step{Action=action,Selector=selector,Tag=tag,Enabled=!item.TryGetProperty("enabled",out var enabled)||enabled.GetBoolean()});}
  steps.Clear();foreach(var s in next)steps.Add(s);Status.Text=$"Импортировано: {steps.Count}";}
  catch(Exception ex){Status.Text="Ошибка импорта: "+ex.GetType().Name;}}
- void Export(object sender,RoutedEventArgs e){Grid.CommitEdit();Grid.CommitEdit(System.Windows.Controls.DataGridEditingUnit.Row,true);var dlg=new SaveFileDialog{Filter="JSON (*.json)|*.json",FileName="flowpilot-scenario.json",AddToRecent=false};if(dlg.ShowDialog()!=true)return;try{File.WriteAllText(dlg.FileName,JsonSerializer.Serialize(new{version=3,events=steps},new JsonSerializerOptions{PropertyNamingPolicy=JsonNamingPolicy.CamelCase,WriteIndented=true}));Status.Text="Сценарий сохранён";}catch(Exception ex){Status.Text="Ошибка экспорта: "+ex.GetType().Name;}}
+ void Export(object sender,RoutedEventArgs e){Grid.CommitEdit();Grid.CommitEdit(System.Windows.Controls.DataGridEditingUnit.Row,true);var dlg=new SaveFileDialog{Filter="JSON (*.json)|*.json",FileName="flowpilot-scenario.json",AddToRecent=false};if(dlg.ShowDialog()!=true)return;try{var bytes=JsonSerializer.SerializeToUtf8Bytes(new{version=3,events=steps},new JsonSerializerOptions{PropertyNamingPolicy=JsonNamingPolicy.CamelCase});if(bytes.Length>20*1024*1024)throw new InvalidDataException();File.WriteAllBytes(dlg.FileName,bytes);Status.Text="Сценарий сохранён";}catch(Exception ex){Status.Text="Ошибка экспорта: "+ex.GetType().Name;}}
  async void CheckBridge(object sender,RoutedEventArgs e){try{Status.Text=await LocalBridgeProbe.CheckAsync()?"Локальный Bridge доступен":"Bridge не активен";}catch(Exception){Status.Text="Ошибка проверки Bridge";}}
  void ConfigureBridge(object sender,RoutedEventArgs e){
  var idBox=new System.Windows.Controls.TextBox{Margin=new Thickness(12),MaxLength=32};
@@ -37,7 +37,7 @@ public partial class MainWindow : Window {
  try{BridgeSetup.Register(idBox.Text.Trim(),picker.FileName);Status.Text="Регистрация выполнена. Проверьте соединение в расширении Chrome.";}catch(Exception ex){Status.Text="Ошибка настройки: "+ex.GetType().Name;}
  }
  async void CheckAll(object sender,RoutedEventArgs e){
- var valid=steps.All(s=>s.Action is ("click" or "field-change" or "dblclick") && s.Selector.Length<=12000 && PathPattern.IsMatch(s.Selector) && s.Tag==s.Selector.Split(" > ").Last().Split(':')[0]);
+ var valid=steps.All(s=>s.Action is ("click" or "field-change" or "dblclick" or "wait" or "checkpoint") && s.Selector.Length<=12000 && PathPattern.IsMatch(s.Selector) && s.Tag==s.Selector.Split(" > ").Last().Split(':')[0]);
  if(!valid){Status.Text="Сценарий содержит недопустимые шаги.";return;}
  var count=steps.Count(s=>s.Enabled);
  try{var ready=await LocalBridgeProbe.CheckAsync();Status.Text=$"Активных шагов: {count}. Структура корректна. Bridge: "+(ready?"доступен":"отключён")+". Действия не выполнялись.";}catch(Exception){Status.Text="Не удалось проверить Bridge.";}

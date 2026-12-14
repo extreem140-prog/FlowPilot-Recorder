@@ -17,7 +17,8 @@ class Element {
  constructor(){this.localName="input";this.nodeType=1;this.parentElement=null;this.previousElementSibling=null;this.value="SYNTHETIC_PATIENT_SECRET";}
  closest(s){return s.includes("password")?null:this;}
 }
-const context={Element,performance:{now:()=>0},document:{addEventListener:(n,f)=>listeners[n]=f},chrome:{storage:{local:{get:async()=>({events:saved}),set:async x=>{saved=x.events;}}},runtime:{onMessage:{addListener:f=>handler=f}}}};
+const context={addEventListener(){},Element,performance:{now:()=>0},document:{addEventListener:(n,f)=>listeners[n]=f},chrome:{storage:{local:{get:async()=>({events:saved}),set:async x=>{saved=x.events;}}},runtime:{sendMessage:async m=>{saved.push(m.item);return {ok:true}},onMessage:{addListener:f=>handler=f}}}};
+vm.runInNewContext(fs.readFileSync("scenario.js","utf8"),context);
 vm.runInNewContext(fs.readFileSync("recorder.js","utf8"),context);
 (async()=>{
  handler({action:"start"},{},()=>{});

@@ -1,4 +1,5 @@
 "use strict";
+importScripts("scenario.js","storage.js");
 let port=null, ready=false;
 function disconnect(){const p=port;port=null;ready=false;if(p)p.disconnect();}
 chrome.runtime.onMessage.addListener((m,s,reply)=>{
