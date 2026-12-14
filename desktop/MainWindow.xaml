@@ -3,6 +3,13 @@
 <StackPanel DockPanel.Dock="Top">
 <TextBlock Text="FlowPilot" FontSize="30" FontWeight="SemiBold" Foreground="#172B45"/>
 <TextBlock Text="Локальный редактор сценариев • 0.11.0" Margin="0,4,0,20"/>
+<WrapPanel x:Name="LibraryBar" Margin="0,0,0,10">
+<TextBlock Text="Библиотека " FontWeight="SemiBold" VerticalAlignment="Center"/>
+<ComboBox x:Name="Slots" Width="150" AutomationProperties.Name="Ячейка библиотеки"/>
+<Button Content="Открыть" Click="LoadSlot" Padding="12,6"/>
+<Button Content="Сохранить в ячейку" Click="SaveSlot" Padding="12,6"/>
+<Button Content="Удалить из библиотеки" Click="DeleteSlot" Padding="12,6"/>
+</WrapPanel>
 <WrapPanel x:Name="EditorActions" Margin="0,0,0,12">
 <Button Content="Статус Bridge" Click="CheckBridge" Padding="12,8"/>
 <Button Content="Настроить Chrome" Click="ConfigureBridge" Padding="12,8" Margin="0,0,8,0"/>
