@@ -14,8 +14,8 @@ public partial class MainWindow : Window {
   var compact=((System.Windows.Controls.CheckBox)sender).IsChecked==true;
   if(compact)savedHeight=Height;
   EditorActions.Visibility=Grid.Visibility=compact?Visibility.Collapsed:Visibility.Visible;
-  MinHeight=compact?260:480;
-  Height=compact?260:Math.Max(480,savedHeight);
+  MinHeight=compact?310:480;
+  Height=compact?310:Math.Max(480,savedHeight);
  }
  void Import(object sender,RoutedEventArgs e){
  var dlg=new OpenFileDialog{Filter="JSON (*.json)|*.json",AddToRecent=false};if(dlg.ShowDialog()!=true)return;
@@ -51,6 +51,19 @@ public partial class MainWindow : Window {
  try{var ready=await LocalBridgeProbe.CheckAsync();Status.Text=$"Активных шагов: {count}. Структура корректна. Bridge: "+(ready?"доступен":"отключён")+". Действия не выполнялись.";}catch(Exception){Status.Text="Не удалось проверить Bridge.";}
  }
  void ClearScenario(object sender,RoutedEventArgs e){Grid.CancelEdit();steps.Clear();Status.Text="Сценарий очищен из рабочего окна.";} 
+ void AddCheckpoint(object sender,RoutedEventArgs e)=>InsertStep("checkpoint");
+ void AddWait(object sender,RoutedEventArgs e)=>InsertStep("wait");
+ void InsertStep(string action){
+  if(Grid.SelectedItem is not Step target){Status.Text="Сначала выберите шаг.";return;}
+  if(steps.Count>=5000){Status.Text="Достигнут предел 5000 шагов.";return;}
+  Grid.CommitEdit();
+  Grid.CommitEdit(System.Windows.Controls.DataGridEditingUnit.Row,true);
+  var item=new Step{Action=action,Tag=target.Tag,Selector=target.Selector};
+  steps.Insert(steps.IndexOf(target),item);
+  Grid.SelectedItem=item;
+  Grid.ScrollIntoView(item);
+  Status.Text="Перед выбранным шагом добавлен новый шаг.";
+ }
  void Up(object sender,RoutedEventArgs e){int i=Grid.SelectedIndex;if(i>0){steps.Move(i,i-1);Grid.SelectedIndex=i-1;}}
  void Down(object sender,RoutedEventArgs e){int i=Grid.SelectedIndex;if(i>=0&&i<steps.Count-1){steps.Move(i,i+1);Grid.SelectedIndex=i+1;}}
  void Remove(object sender,RoutedEventArgs e){int i=Grid.SelectedIndex;if(i>=0)steps.RemoveAt(i);}

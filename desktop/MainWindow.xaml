@@ -10,6 +10,8 @@
 <Button Content="Экспорт JSON" Click="Export" Padding="16,8" Margin="0,0,8,0"/>
 <Button Content="Выше" Click="Up" Padding="12,8"/>
 <Button Content="Ниже" Click="Down" Padding="12,8"/>
+<Button Content="Пауза" Click="AddCheckpoint" Padding="12,8"/>
+<Button Content="Ожидание" Click="AddWait" Padding="12,8"/>
 <Button Content="Удалить" Click="Remove" Padding="12,8"/>
 <Button Content="Очистить сценарий" Click="ClearScenario" Padding="12,8"/>
 <Button Content="Проверить готовность" Click="CheckAll" Padding="12,8"/>
@@ -20,6 +22,7 @@
 <TextBlock Text=" Стоп " VerticalAlignment="Center"/>
 <ComboBox x:Name="StopKey" Width="70"/>
 <Button Click="ApplyKeys" Content="Применить на сеанс" Padding="10,5"/>
+<CheckBox Content="Поверх окон" VerticalAlignment="Center" Margin="8,0" IsChecked="{Binding Topmost, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"/>
 <CheckBox Content="Компактная панель" VerticalAlignment="Center" Margin="10,0" Checked="Compact" Unchecked="Compact"/>
 </WrapPanel>
 </StackPanel>
