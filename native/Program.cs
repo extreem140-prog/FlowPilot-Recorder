@@ -3,6 +3,8 @@ using System.Text.Json;
 using System.IO;
 using var input = Console.OpenStandardInput();
 using var output = Console.OpenStandardOutput();
+using var shutdown = new CancellationTokenSource();
+var statusTask = LocalStatus.ServeAsync(shutdown.Token);
 var header = new byte[4];
 try {
  while (true) {
@@ -29,3 +31,5 @@ try {
   output.Flush();
  }
 } catch (IOException) { Environment.ExitCode = 1; }
+
+finally { shutdown.Cancel(); try { await statusTask; } catch (OperationCanceledException) {} }
