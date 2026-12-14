@@ -24,7 +24,7 @@ jobs:
       - name: Check JavaScript
         shell: pwsh
         run: |
-          foreach ($file in @('scenario.js','storage.js','popup.js','recorder.js','editor.js','background.js')) {
+          foreach ($file in @('trainer.js','scenario.js','storage.js','popup.js','recorder.js','editor.js','background.js')) {
             node --check $file
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
@@ -39,7 +39,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path out/extension -Force
-          Copy-Item manifest.json,scenario.js,storage.js,popup.html,popup.js,recorder.js,editor.html,editor.js,background.js,README.txt out/extension/
+          Copy-Item manifest.json,trainer.html,trainer.js,scenario.js,storage.js,popup.html,popup.js,recorder.js,editor.html,editor.js,background.js,README.txt out/extension/
           Copy-Item native/Register-Bridge.ps1,native/Unregister-Bridge.ps1 out/native/
           Copy-Item Setup-FlowPilot.ps1 out/
       - uses: actions/upload-artifact@v4

@@ -4,7 +4,17 @@ using System.IO;
 using var input = Console.OpenStandardInput();
 using var output = Console.OpenStandardOutput();
 using var shutdown = new CancellationTokenSource();
-var statusTask = LocalStatus.ServeAsync(shutdown.Token);
+void Send(byte[] body){
+ lock(output){
+  var size=new byte[4];
+  BinaryPrimitives.WriteUInt32LittleEndian(size,(uint)body.Length);
+  output.Write(size);
+  output.Write(body);
+  output.Flush();
+ }
+}
+var statusTask = LocalStatus.ServeAsync(shutdown.Token,command=>
+ Send(JsonSerializer.SerializeToUtf8Bytes(new {protocol=1,action=command==2?"resume":"stop"})));
 var header = new byte[4];
 try {
  while (true) {
@@ -20,15 +30,12 @@ try {
   try {
    using var doc = JsonDocument.Parse(body);
    var root = doc.RootElement;
-   bool ping = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("action", out var action) && action.ValueKind == JsonValueKind.String && action.GetString() == "ping";
+   bool ping = root.ValueKind == JsonValueKind.Object && root.EnumerateObject().Count()==1 && root.TryGetProperty("action", out var action) && action.ValueKind == JsonValueKind.String && action.GetString() == "ping";
    response = JsonSerializer.SerializeToUtf8Bytes(new { ok = ping, version = "0.5.0", status = ping ? "ready" : "unsupported" });
   } catch (JsonException) {
    response = JsonSerializer.SerializeToUtf8Bytes(new { ok = false, status = "invalid_json" });
   }
-  BinaryPrimitives.WriteUInt32LittleEndian(header, (uint)response.Length);
-  output.Write(header);
-  output.Write(response);
-  output.Flush();
+  Send(response);
  }
 } catch (IOException) { Environment.ExitCode = 1; }
 

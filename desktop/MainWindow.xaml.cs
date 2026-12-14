@@ -8,7 +8,7 @@ namespace FlowPilot;
 public partial class MainWindow : Window {
  readonly ObservableCollection<Step> steps = new();
  static readonly Regex PathPattern = new(@"\A(?:html|body|div|span|a|button|input|select|textarea|label|fieldset|legend|table|tbody|thead|tr|td|th|ul|ol|li|section|article|main|nav|form|dialog|p|svg|path|i|strong|small|h1|h2|h3):nth-of-type\([1-9][0-9]{0,3}\)( > (?:html|body|div|span|a|button|input|select|textarea|label|fieldset|legend|table|tbody|thead|tr|td|th|ul|ol|li|section|article|main|nav|form|dialog|p|svg|path|i|strong|small|h1|h2|h3):nth-of-type\([1-9][0-9]{0,3}\))*\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
- public MainWindow(){InitializeComponent();Grid.ItemsSource=steps;PreviewKeyDown+=(sender,e)=>{if(e.Key==System.Windows.Input.Key.F9){Grid.CancelEdit();Status.Text="Редактирование остановлено. Автоматическое выполнение не подключено.";e.Handled=true;}else if(e.Key==System.Windows.Input.Key.F8){Status.Text="Автоматическое выполнение пока недоступно. Используйте инспектор Chrome.";e.Handled=true;}};}
+ public MainWindow(){InitializeComponent();Grid.ItemsSource=steps;InitializeKeys();}
  void Import(object sender,RoutedEventArgs e){
  var dlg=new OpenFileDialog{Filter="JSON (*.json)|*.json",AddToRecent=false};if(dlg.ShowDialog()!=true)return;
  try{if(new FileInfo(dlg.FileName).Length>20*1024*1024)throw new InvalidDataException("Файл слишком большой");
