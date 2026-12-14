@@ -1,1 +1,14 @@
-{"manifest_version":3,"name":"FlowPilot Recorder","version":"0.2.0","description":"Local structural UI recorder and read-only inspection","permissions":["activeTab","scripting","storage"],"action":{"default_popup":"popup.html"}}
+{
+  "manifest_version": 3,
+  "name": "FlowPilot Recorder",
+  "version": "0.3.0",
+  "description": "Local structural UI recorder and read-only inspection",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}
