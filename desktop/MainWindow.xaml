@@ -6,8 +6,8 @@
 <WrapPanel x:Name="LibraryBar" Margin="0,0,0,10">
 <TextBlock Text="Библиотека " FontWeight="SemiBold" VerticalAlignment="Center"/>
 <ComboBox x:Name="Slots" Width="150" AutomationProperties.Name="Ячейка библиотеки"/>
-<Button Content="Открыть" Click="LoadSlot" Padding="12,6"/>
-<Button Content="Сохранить в ячейку" Click="SaveSlot" Padding="12,6"/>
+<Button Content="Открыть" x:Name="OpenLibrary" Click="LoadSlot" Padding="12,6"/>
+<Button Content="Сохранить в ячейку" x:Name="SaveLibrary" Click="SaveSlot" Padding="12,6"/>
 <Button Content="Удалить из библиотеки" Click="DeleteSlot" Padding="12,6"/>
 </WrapPanel>
 <WrapPanel x:Name="EditorActions" Margin="0,0,0,12">
@@ -17,10 +17,10 @@
 <Button Content="Экспорт JSON" Click="Export" Padding="16,8" Margin="0,0,8,0"/>
 <Button Content="Выше" Click="Up" Padding="12,8"/>
 <Button Content="Ниже" Click="Down" Padding="12,8"/>
-<Button Content="Пауза" Click="AddCheckpoint" Padding="12,8"/>
+<Button Content="Пауза" x:Name="InsertPause" Click="AddCheckpoint" Padding="12,8"/>
 <Button Content="Ожидание" Click="AddWait" Padding="12,8"/>
 <Button Content="Удалить" Click="Remove" Padding="12,8"/>
-<Button Content="Очистить сценарий" Click="ClearScenario" Padding="12,8"/>
+<Button Content="Очистить сценарий" x:Name="ClearEditor" Click="ClearScenario" Padding="12,8"/>
 <Button Content="Проверить готовность" Click="CheckAll" Padding="12,8"/>
 </WrapPanel>
 <WrapPanel>
@@ -28,14 +28,14 @@
 <ComboBox x:Name="StartKey" AutomationProperties.Name="Клавиша запуска" Width="70"/>
 <TextBlock Text=" Стоп " VerticalAlignment="Center"/>
 <ComboBox x:Name="StopKey" AutomationProperties.Name="Клавиша остановки" Width="70"/>
-<Button Click="ApplyKeys" Content="Применить и сохранить" Padding="10,5"/>
-<Button Click="DefaultKeys" Content="Вернуть F8 / F9" Padding="10,5"/>
+<Button x:Name="ApplyPair" Click="ApplyKeys" Content="Применить и сохранить" Padding="10,5"/>
+<Button x:Name="RestorePair" Click="DefaultKeys" Content="Вернуть F8 / F9" Padding="10,5"/>
 </WrapPanel>
 <WrapPanel Margin="0,6,0,0">
-<Button Click="StopPlayback" Content="Остановить" Foreground="White" Background="#992435" Padding="12,6"/>
+<Button x:Name="EmergencyStop" Click="StopPlayback" Content="Остановить" Foreground="White" Background="#992435" Padding="12,6"/>
 <TextBlock x:Name="ActiveKeys" VerticalAlignment="Center" Margin="12,0" FontWeight="SemiBold"/>
 <CheckBox Content="Поверх окон" VerticalAlignment="Center" Margin="8,0" IsChecked="{Binding Topmost, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay}"/>
-<CheckBox Content="Компактная панель" VerticalAlignment="Center" Margin="10,0" Checked="Compact" Unchecked="Compact"/>
+<CheckBox Content="Компактная панель" VerticalAlignment="Center" Margin="10,0" x:Name="CompactMode" Checked="Compact" Unchecked="Compact"/>
 </WrapPanel>
 </StackPanel>
 <TextBlock x:Name="Status" DockPanel.Dock="Bottom" Text="Откройте структурную запись. Выполнение в МИС не подключено." TextWrapping="Wrap" Margin="0,12,0,0"/>

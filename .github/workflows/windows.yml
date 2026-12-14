@@ -26,6 +26,9 @@ jobs:
       - name: WPF hotkey registration, dispatch, cleanup and conflict
         timeout-minutes: 2
         run: ./tests/hotkeys.ps1
+      - name: Exercise WPF library and control buttons
+        timeout-minutes: 2
+        run: dotnet run --project tests/Desktop/Desktop.csproj -c Release
       - name: Check JavaScript
         shell: pwsh
         run: |

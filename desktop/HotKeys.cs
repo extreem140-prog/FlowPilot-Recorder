@@ -54,7 +54,7 @@ public partial class MainWindow {
         int start=StartKey.SelectedIndex, stop=StopKey.SelectedIndex;
         bool hadKeys=registered;
         if(hadKeys && (start!=activeStart || stop!=activeStop)){
-            SendControl(3);
+            SendControl(3, false);
             ReleaseKeys();
         }
         if(!registered && !RegisterPair(start,stop)){
@@ -87,15 +87,15 @@ public partial class MainWindow {
         }
         return IntPtr.Zero;
     }
-    async void SendControl(byte command){
+    async void SendControl(byte command,bool report=true){
         if(command==2 && pending!=null)return;
         pending?.Cancel();
         using var request=new CancellationTokenSource();
         pending=request;
         try{
             bool sent=await LocalBridgeProbe.CheckAsync(command,request.Token);
-            if(pending==request)Status.Text=sent?"Команда передана мосту. Проверьте вкладку Chrome.":"Нет подтверждения моста. Остановите сценарий в Chrome.";
-        }catch(Exception){if(pending==request)Status.Text="Ошибка связи с Chrome.";}
+            if(report && pending==request)Status.Text=sent?"Команда передана мосту. Проверьте вкладку Chrome.":"Нет подтверждения моста. Остановите сценарий в Chrome.";
+        }catch(Exception){if(report && pending==request)Status.Text="Ошибка связи с Chrome.";}
         finally{if(pending==request)pending=null;}
     }
 }
