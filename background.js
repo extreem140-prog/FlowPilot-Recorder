@@ -3,7 +3,23 @@ importScripts("scenario.js","storage.js");
 let guideTab=null;
 let port=null, ready=false, trainer=null, handshakeTimer;
 
-function stopTrainer(){
+// Codes are fixed across Chrome, the native host and the Windows panel.
+const states=new Map(["armed","waiting","manual","done","stopped","unsafe","missing","blocked","timeout","inactive"].map((s,i)=>[s,i+1]));
+let progressEnabled=false, last=null;
+function report(result,step,total){
+ const state=states.get(result);
+ if(!state||!Number.isInteger(step)||!Number.isInteger(total)||total<1||total>5000||
+    step<0||step>total||(state===1&&step!==0)||(state===4&&step!==total)||
+    ((state===2||state===3)&&!step))return;
+ last={state,step,total};
+ if(ready&&progressEnabled){
+  try{port.postMessage({action:"progress-v1",state,step,total});}
+  catch{disconnect();}
+ }
+}
+function stopTrainer(reason="stopped"){
+ if(trainer&&last&&last.state<4)report(reason,last.step,last.total);
+ last=null;
  if(guideTab!==null)badge(guideTab,"","Сопровождение остановлено");
  guideTab=null;
  const old=trainer;
@@ -33,6 +49,7 @@ function connect(){
   if(!ready){
    if(message?.protocol!==1||message.ok!==true||message.status!=="ready")return disconnect();
    clearTimeout(handshakeTimer);
+   progressEnabled=message.progress===1;
    ready=true;
    return;
   }
@@ -63,16 +80,19 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
     if(msg.result==="armed"&&!acknowledged){
      clearTimeout(timeout);
      acknowledged=true;
+     report("armed",0,steps.length);
      badge(m.tabId,"▶","Сопровождение готово");
      reply({ok:true});
     }else if(["manual","waiting"].includes(msg.result)&&steps[msg.index]){
+     report(msg.result,msg.index+1,steps.length);
      const manual=msg.result==="manual";
      badge(m.tabId,manual?String(msg.index+1):"…",
        "Шаг "+(msg.index+1)+" из "+steps.length+(manual?". Проверьте цель вручную.":". Ожидание."));
     }else{
      if(!acknowledged)reply({ok:false});
-     const done=msg.result==="done",unsafe=msg.result==="unsafe";
-     stopTrainer();
+     const done=msg.result==="done",unsafe=["unsafe","missing","blocked","timeout","inactive"].includes(msg.result);
+     if(done)report("done",steps.length,steps.length);
+     stopTrainer(unsafe?msg.result:"stopped");
      badge(m.tabId,done?"✓":unsafe?"!":"",done?"Проверка завершена":unsafe?"Цель изменилась или недоступна":"Остановлено");
     }
    });
@@ -102,7 +122,15 @@ chrome.runtime.onConnect.addListener(client=>{
  }
  stopTrainer();
  trainer=client;
- client.onDisconnect.addListener(()=>{if(trainer===client)trainer=null;});
+ client.onMessage.addListener(msg=>{
+  if(trainer===client)report(msg.result,msg.step,msg.total);
+ });
+ client.onDisconnect.addListener(()=>{
+  if(trainer!==client)return;
+  if(last&&last.state<4)report("stopped",last.step,last.total);
+  trainer=null;
+  last=null;
+ });
  client.postMessage({action:"armed"});
 });
 
@@ -113,7 +141,7 @@ function badge(tabId,text,title){
 
 // The document can be frozen before it receives a visibility event.
 chrome.tabs.onActivated.addListener(({tabId})=>{
- if(guideTab!==null&&tabId!==guideTab)stopTrainer();
+ if(guideTab!==null&&tabId!==guideTab)stopTrainer("inactive");
 });
 chrome.tabs.onRemoved.addListener(tabId=>{
  if(tabId===guideTab)stopTrainer();

@@ -21,10 +21,13 @@ catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
     return;
 }
 using var pipe = server;
+var progress=new ProgressChannel();
+var progressTask=progress.ServeAsync(shutdown.Token);
 var statusTask = LocalStatus.ServeAsync(pipe,shutdown.Token,command=>
  Send(JsonSerializer.SerializeToUtf8Bytes(new {protocol=1,action=command==2?"resume":"stop"})));
 // A failed control channel must immediately invalidate the browser session.
-_ = statusTask.ContinueWith(_ => {
+foreach(var task in new[]{progressTask,statusTask})
+_ = task.ContinueWith(_ => {
     if (!shutdown.IsCancellationRequested) Environment.Exit(1);
 }, TaskContinuationOptions.OnlyOnFaulted);
 var header = new byte[4];
@@ -42,8 +45,9 @@ try {
   try {
    using var doc = JsonDocument.Parse(body);
    var root = doc.RootElement;
+   if (progress.Accept(root)) continue;
    bool ping = root.ValueKind == JsonValueKind.Object && root.EnumerateObject().Count()==1 && root.TryGetProperty("action", out var action) && action.ValueKind == JsonValueKind.String && action.GetString() == "ping";
-   response = JsonSerializer.SerializeToUtf8Bytes(new { ok = ping, protocol = 1, version = "0.12.0", status = ping ? "ready" : "unsupported" });
+   response = JsonSerializer.SerializeToUtf8Bytes(new { ok = ping, protocol = 1, progress = 1, version = "0.12.0", status = ping ? "ready" : "unsupported" });
   } catch (JsonException) {
    response = JsonSerializer.SerializeToUtf8Bytes(new { ok = false, status = "invalid_json" });
   }
@@ -51,4 +55,4 @@ try {
  }
 } catch (IOException) { Environment.ExitCode = 1; }
 
-finally { shutdown.Cancel(); try { await statusTask; } catch (OperationCanceledException) {} catch (IOException) { Environment.ExitCode = 1; } }
+finally { shutdown.Cancel(); try { await Task.WhenAll(statusTask,progressTask); } catch (OperationCanceledException) {} catch (IOException) { Environment.ExitCode = 1; } }

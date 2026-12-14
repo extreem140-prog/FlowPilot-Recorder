@@ -5,14 +5,17 @@ using Microsoft.Win32;
 namespace FlowPilot;
 public partial class MainWindow : Window {
  readonly ObservableCollection<Step> steps = new();
- public MainWindow(){InitializeComponent();Grid.ItemsSource=steps;RefreshLibrary();InitializeKeys();}
- double savedHeight;
+ public MainWindow(){InitializeComponent();Grid.ItemsSource=steps;RefreshLibrary();InitializeKeys();Loaded+=MonitorPlayback;}
+ double savedHeight,savedWidth;
  void Compact(object sender,RoutedEventArgs e){
   var compact=((System.Windows.Controls.CheckBox)sender).IsChecked==true;
-  if(compact)savedHeight=Height;
+  if(compact){savedHeight=Height;savedWidth=Width;}
+  MinWidth=compact?430:760;
+  Width=compact?470:Math.Max(760,savedWidth);
+  Header.Visibility=KeySettings.Visibility=compact?Visibility.Collapsed:Visibility.Visible;
   LibraryBar.Visibility=EditorActions.Visibility=Grid.Visibility=compact?Visibility.Collapsed:Visibility.Visible;
-  MinHeight=compact?310:480;
-  Height=compact?310:Math.Max(480,savedHeight);
+  MinHeight=compact?340:560;
+  Height=compact?340:Math.Max(560,savedHeight);
  }
  void Import(object sender,RoutedEventArgs e){
  var dlg=new OpenFileDialog{Filter="JSON (*.json)|*.json",AddToRecent=false};if(dlg.ShowDialog()!=true)return;

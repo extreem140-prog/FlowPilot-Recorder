@@ -46,12 +46,16 @@ date.setFullYear(date.getFullYear()+1);
 if(date.getMonth()!==month)date.setDate(0);
 byId("date").textContent=date.toLocaleDateString("ru");
 let steps=[],port=null,index=0,timer,interval,layout,running=false;
-function stop(reason="Остановлено. Подготовьте сценарий заново."){
+function report(result,step=index){
+ if(port)try{port.postMessage({result,step,total:steps.length});}catch{}
+}
+function stop(reason="Остановлено. Подготовьте сценарий заново.",result="stopped"){
  revision++;
  draft=null;
  clearTimeout(timer);
  running=false;
  play.disabled=true;
+ report(result);
  const old=port;
  port=null;
  old?.disconnect();
@@ -94,7 +98,7 @@ function tick(retries=2){
  if(!port||!running)return;
  if(document.hidden||!document.hasFocus())return stop();
  const step=steps[index];
- if(!step)return stop("Завершено. Шагов: "+index);
+ if(!step)return stop("Завершено. Шагов: "+index,"done");
  const i=example.findIndex(e=>e.selector===step.selector);
  const button=targets[i],matches=document.querySelectorAll(step.selector);
  if(!matches.length&&retries>0){
@@ -106,21 +110,24 @@ function tick(retries=2){
     !button.checkVisibility({opacityProperty:true,visibilityProperty:true})||
     box.some((n,j)=>n!==layout[i][j])||
     document.elementFromPoint(box[0]+box[2]/2,box[1]+box[3]/2)!==button)
-  return stop("Экран изменился. Проверьте учебную страницу.");
+  return stop("Экран изменился. Проверьте учебную страницу.","unsafe");
  index++;
  state.textContent="Шаг "+index+" из "+steps.length;
  if(step.action==="checkpoint"){
+  report("manual");
   running=false;
   play.disabled=false;
   state.textContent+=". Проверьте результат вручную и продолжите.";
   return;
  }
  if(step.action==="click")button.click();
+ report("waiting");
  timer=setTimeout(()=>tick(),interval);
 }
 function resume(){
  if(!port||play.disabled||running)return;
  running=true;
+ report("waiting",Math.min(index+1,steps.length));
  play.disabled=true;
  timer=setTimeout(()=>tick(),interval);
 }
@@ -141,7 +148,7 @@ byId("arm").onclick=()=>{
  });
  connection.onMessage.addListener(m=>{
   if(port!==connection)return;
-  if(m.action==="armed"){play.disabled=false;state.textContent="Готово к запуску";}
+  if(m.action==="armed"){report("armed");play.disabled=false;state.textContent="Готово к запуску";}
   else if(m.action==="resume")resume();
   else stop();
  });

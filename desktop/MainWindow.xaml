@@ -1,8 +1,10 @@
-<Window x:Class="FlowPilot.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="FlowPilot Desktop 0.12.0" Width="1100" Height="720" MinWidth="760" MinHeight="480" Background="#F3F6FA">
+<Window x:Class="FlowPilot.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="FlowPilot Desktop 0.12.0" Width="1100" Height="720" MinWidth="760" MinHeight="560" Background="#F3F6FA">
 <DockPanel Margin="24">
 <StackPanel DockPanel.Dock="Top">
+<StackPanel x:Name="Header">
 <TextBlock Text="FlowPilot" FontSize="30" FontWeight="SemiBold" Foreground="#172B45"/>
 <TextBlock Text="Локальный редактор сценариев • 0.12.0" Margin="0,4,0,20"/>
+</StackPanel>
 <WrapPanel x:Name="LibraryBar" Margin="0,0,0,10">
 <TextBlock Text="Библиотека " FontWeight="SemiBold" VerticalAlignment="Center"/>
 <ComboBox x:Name="Slots" Width="150" AutomationProperties.Name="Ячейка библиотеки"/>
@@ -23,7 +25,7 @@
 <Button Content="Очистить сценарий" x:Name="ClearEditor" Click="ClearScenario" Padding="12,8"/>
 <Button Content="Проверить готовность" Click="CheckAll" Padding="12,8"/>
 </WrapPanel>
-<WrapPanel>
+<WrapPanel x:Name="KeySettings">
 <TextBlock Text="Управление Chrome • Пуск " VerticalAlignment="Center"/>
 <ComboBox x:Name="StartKey" AutomationProperties.Name="Клавиша запуска" Width="70"/>
 <TextBlock Text=" Стоп " VerticalAlignment="Center"/>
@@ -31,6 +33,15 @@
 <Button x:Name="ApplyPair" Click="ApplyKeys" Content="Применить и сохранить" Padding="10,5"/>
 <Button x:Name="RestorePair" Click="DefaultKeys" Content="Вернуть F8 / F9" Padding="10,5"/>
 </WrapPanel>
+<Border Margin="0,10,0,6" Padding="12" Background="White" CornerRadius="6">
+<StackPanel>
+<DockPanel>
+<TextBlock x:Name="ProgressCount" DockPanel.Dock="Right" FontWeight="Bold" Margin="8,0,0,0"/>
+<TextBlock x:Name="ProgressState" FontWeight="SemiBold" TextWrapping="Wrap" Text="Проверка связи с Chrome…"/>
+</DockPanel>
+<ProgressBar x:Name="PlaybackBar" AutomationProperties.Name="Ход сценария Chrome" Height="7" Margin="0,9,0,0" Foreground="#1369A2"/>
+</StackPanel>
+</Border>
 <WrapPanel Margin="0,6,0,0">
 <Button x:Name="EmergencyStop" Click="StopPlayback" Content="Остановить" Foreground="White" Background="#992435" Padding="12,6"/>
 <TextBlock x:Name="ActiveKeys" VerticalAlignment="Center" Margin="12,0" FontWeight="SemiBold"/>

@@ -10,7 +10,12 @@ try {
  if(-not $p.Start()){throw 'Cannot start bridge'}
  $writer=[IO.BinaryWriter]::new($p.StandardInput.BaseStream)
  $reader=[IO.BinaryReader]::new($p.StandardOutput.BaseStream)
- foreach($case in @(@{json='{"action":"ping"}';ok=$true;status='ready'},@{json='{"action":"ping","extra":"SYNTHETIC"}';ok=$false;status='unsupported'},@{json='{"action":"unknown"}';ok=$false;status='unsupported'},@{json='{';ok=$false;status='invalid_json'})){
+ foreach($case in @(
+  @{json='{"action":"progress-v1","state":3,"step":1,"total":5001}';ok=$false;status='unsupported'},
+  @{json='{"action":"progress-v1","state":3,"step":1,"total":2,"extra":"SYNTHETIC"}';ok=$false;status='unsupported'},
+  @{json='{"action":"progress-v1","state":4,"step":1,"total":2}';ok=$false;status='unsupported'},
+  @{json='{"action":"progress-v1","state":255,"step":1,"total":2}';ok=$false;status='unsupported'},
+  @{json='{"action":"ping"}';ok=$true;status='ready'},@{json='{"action":"ping","extra":"SYNTHETIC"}';ok=$false;status='unsupported'},@{json='{"action":"unknown"}';ok=$false;status='unsupported'},@{json='{';ok=$false;status='invalid_json'})){
   $bytes=[Text.Encoding]::UTF8.GetBytes($case.json)
   $writer.Write([uint32]$bytes.Length);$writer.Write($bytes);$writer.Flush()
   $length=$reader.ReadUInt32()

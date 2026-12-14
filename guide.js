@@ -23,7 +23,7 @@
    channel.disconnect();
   }
   function listen(target,name){
-   target.addEventListener(name,()=>finish(),{signal:events.signal,capture:true});
+   target.addEventListener(name,()=>finish("inactive"),{signal:events.signal,capture:true});
   }
   for(const name of ["pagehide","hashchange","popstate","visibilitychange","resize"])listen(window,name);
   if(window.navigation)listen(window.navigation,"navigate");
@@ -75,7 +75,9 @@
     return;
    }
    const el=matches[0];
-   if(matches.length!==1||!visible(el))return finish("unsafe");
+   if(!matches.length)return finish("missing");
+   if(matches.length!==1)return finish("unsafe");
+   if(!visible(el))return finish("blocked");
    el.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
    const box=position(el);
    function stable(){
@@ -93,7 +95,7 @@
     frame=requestAnimationFrame(watch);
    }
    watch();
-   timer=setTimeout(()=>finish("stopped"),120000);
+   timer=setTimeout(()=>finish("timeout"),120000);
    check=stable;
   }
   let check;

@@ -1,7 +1,7 @@
 const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 (async()=>{
- const {real,setupBridge}=require("./bridge-helper.cjs");
+ const {real,setupBridge,expectProgress}=require("./bridge-helper.cjs");
  const root=real?require("node:path").resolve("out/extension"):process.cwd();
  const context=await chromium.launchPersistentContext("",{
   executablePath:process.env.CHROMIUM,channel:"chromium",ignoreDefaultArgs:["--disable-extensions"],
@@ -90,9 +90,11 @@ const assert=require("node:assert/strict");
   await arm();
   await page.getByText(/Проверьте результат/).waitFor();
   assert.equal(await page.textContent("#section"),"Раздел А");
+  await expectProgress(worker,3,2,3);
   await command("resume");
   await page.getByText(/Завершено/).waitFor();
   assert.equal(await page.textContent("#section"),"Раздел Б");
+  await expectProgress(worker,4,3,3);
   await arm();
   await page.evaluate(()=>document.querySelector("main button").type="submit");
   await page.getByText(/Экран изменился/).waitFor();
