@@ -18,6 +18,9 @@ jobs:
       - name: Test native bridge
         shell: pwsh
         run: ./native/Test-Bridge.ps1 -Executable ./out/native/FlowPilot.Bridge.exe
+      - name: Test local IPC
+        shell: pwsh
+        run: ./native/Test-LocalStatus.ps1 -Executable ./out/native/FlowPilot.Bridge.exe
       - name: Check JavaScript
         shell: pwsh
         run: |
