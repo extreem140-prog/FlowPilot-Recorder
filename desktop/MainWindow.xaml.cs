@@ -22,6 +22,7 @@ public partial class MainWindow : Window {
  steps.Clear();foreach(var s in next)steps.Add(s);Status.Text=$"Импортировано: {steps.Count}";}
  catch(Exception ex){Status.Text="Ошибка импорта: "+ex.GetType().Name;}}
  void Export(object sender,RoutedEventArgs e){Grid.CommitEdit();Grid.CommitEdit(System.Windows.Controls.DataGridEditingUnit.Row,true);var dlg=new SaveFileDialog{Filter="JSON (*.json)|*.json",FileName="flowpilot-scenario.json"};if(dlg.ShowDialog()!=true)return;try{File.WriteAllText(dlg.FileName,JsonSerializer.Serialize(new{version=3,events=steps},new JsonSerializerOptions{PropertyNamingPolicy=JsonNamingPolicy.CamelCase,WriteIndented=true}));Status.Text="Сценарий сохранён";}catch(Exception ex){Status.Text="Ошибка экспорта: "+ex.GetType().Name;}}
+ async void CheckBridge(object sender,RoutedEventArgs e){try{Status.Text=await LocalBridgeProbe.CheckAsync()?"Локальный Bridge доступен":"Bridge не активен";}catch(Exception){Status.Text="Ошибка проверки Bridge";}}
  void ConfigureBridge(object sender,RoutedEventArgs e){
  var idBox=new System.Windows.Controls.TextBox{Margin=new Thickness(12),MaxLength=32};
  var panel=new System.Windows.Controls.StackPanel();
