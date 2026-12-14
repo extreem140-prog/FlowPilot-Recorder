@@ -5,6 +5,8 @@ const manifest=JSON.parse(fs.readFileSync("manifest.json","utf8"));
 assert.deepEqual([...manifest.permissions].sort(),["activeTab","nativeMessaging","scripting","storage"].sort());
 assert.ok(!manifest.host_permissions?.length);
 assert.ok(!manifest.optional_host_permissions?.length);
+assert.ok(manifest.content_security_policy.extension_pages.includes("connect-src 'none'"));
+assert.ok(manifest.content_security_policy.extension_pages.includes("form-action 'none'"));
 for(const file of ["recorder.js","popup.js","editor.js"]){
  const src=fs.readFileSync(file,"utf8");
  assert.ok(!/\b(?:fetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|captureVisibleTab|clipboard\s*\.)/.test(src),file+": prohibited API");
