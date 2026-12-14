@@ -1,11 +1,42 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Тренажёр FlowPilot</title>
-<style>body{font:17px system-ui;color:#172b45;max-width:780px;margin:6vh auto;padding:20px}button,input{font:inherit;padding:10px;margin:6px}button{cursor:pointer}main{background:#edf4fa;padding:30px}#stop{background:#982335;color:white}output{display:block;font-weight:bold;margin:20px 0}</style></head>
-<body><h1>Тренажёр FlowPilot</h1>
-<p>Только учебные переходы внутри этой страницы. Подключите Windows через значок расширения. Загрузите сценарий или выберите пример.</p>
-<input type="file" id="file" accept=".json"><button id="sample">Пример</button>
-<p><label>Пауза, мс <input id="delay" type="number" min="200" max="5000" value="800"></label>
-<button id="arm">Подготовить</button><button id="play" disabled>Пуск / продолжить</button><button id="stop">Стоп</button></p>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тренажёр FlowPilot</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.45 system-ui;color:#172b45;max-width:860px;margin:3vh auto;padding:0 20px}
+h1{font-size:1.55rem;margin:0}p{margin:10px 0}
+button,input{font:inherit;padding:8px 12px;border:1px solid #98aec3;border-radius:6px;background:white;color:inherit}
+button{cursor:pointer}button:hover:enabled{background:#e3f0ff}button:disabled{opacity:.55;cursor:default}
+nav,div{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+main{background:#edf4fa;border-radius:10px;padding:20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#section{margin:0 0 0 auto;font-weight:600}
+#stop,#stop:hover{background:#982335;color:white}
+#play,#play:hover{background:#155793;color:white}
+#delay{width:95px}#file{max-width:100%}
+output{display:block;font-weight:600;min-height:3em;padding:6px 0}
+small{display:block;margin-top:16px;color:#405973}
+</style>
+</head>
+<body>
+<h1>Тренажёр FlowPilot</h1>
+<p>Запишите переходы между двумя учебными разделами или откройте сценарий. Для запуска подключите Windows через значок расширения.</p>
+<nav aria-label="Сценарий">
+<button id="record">Новая запись</button>
+<button id="finish" disabled>Завершить запись</button>
+<button id="export" disabled>Скачать JSON</button>
+<a href="editor.html" target="_blank" rel="noopener">Редактор</a>
+</nav>
+<div><input type="file" id="file" aria-label="Открыть учебный сценарий" accept=".json"><button id="sample">Пример</button></div>
+<div>
+<label>Пауза, мс <input id="delay" type="number" min="200" max="5000" value="800"></label>
+<button id="arm" disabled>Подготовить</button>
+<button id="play" disabled>Пуск / продолжить</button>
+<button id="stop">Стоп</button>
+</div>
 <output id="state" role="status">Ожидание сценария</output>
 <main><button type="button">Раздел А</button><button type="button">Раздел Б</button><p id="section">Начало</p></main>
-<p>Контрольная дата через год для проверки врачом — <span id="date"></span>. Применимость определяет врач. Все клинические решения и сохранение только вручную.</p>
-<script src="scenario.js"></script><script src="trainer.js"></script></body></html>
+<small>Контрольная дата через год для проверки врачом — <span id="date"></span>. Применимость определяет врач. Все клинические решения и сохранение только вручную.</small>
+<script src="scenario.js"></script><script src="trainer.js"></script>
+</body></html>

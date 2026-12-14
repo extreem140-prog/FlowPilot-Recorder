@@ -31,7 +31,7 @@ try {
    using var doc = JsonDocument.Parse(body);
    var root = doc.RootElement;
    bool ping = root.ValueKind == JsonValueKind.Object && root.EnumerateObject().Count()==1 && root.TryGetProperty("action", out var action) && action.ValueKind == JsonValueKind.String && action.GetString() == "ping";
-   response = JsonSerializer.SerializeToUtf8Bytes(new { ok = ping, version = "0.10.0", status = ping ? "ready" : "unsupported" });
+   response = JsonSerializer.SerializeToUtf8Bytes(new { ok = ping, version = "0.10.1", status = ping ? "ready" : "unsupported" });
   } catch (JsonException) {
    response = JsonSerializer.SerializeToUtf8Bytes(new { ok = false, status = "invalid_json" });
   }

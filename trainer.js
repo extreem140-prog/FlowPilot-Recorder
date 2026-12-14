@@ -4,26 +4,68 @@ const state=byId("state"), play=byId("play");
 const targets=[...document.querySelectorAll("main > button")];
 const example=targets.map((_,i)=>({action:"click",selector:
  "html:nth-of-type(1) > body:nth-of-type(1) > main:nth-of-type(1) > button:nth-of-type("+(i+1)+")",tag:"button"}));
-targets.forEach((button,i)=>button.onclick=()=>byId("section").textContent=i?"Раздел Б":"Раздел А");
+let draft=null,revision=0,scenario=[];
+function controls(){
+ const recording=draft!==null;
+ byId("finish").disabled=!recording;
+ for(const id of ["record","sample","file","delay"])byId(id).disabled=recording||!!port;
+ byId("arm").disabled=byId("export").disabled=recording||!!port||!steps.length;
+}
+targets.forEach((button,i)=>button.onclick=event=>{
+ if(event.isTrusted&&port)return stop("Ручной переход остановил выполнение.");
+ if(draft!==null && event.isTrusted){
+  draft.push({...example[i],enabled:true});
+  state.textContent="Записано переходов: "+draft.length;
+  if(draft.length===5000)finishRecording();
+ }
+ byId("section").textContent=i?"Раздел Б":"Раздел А";
+});
+byId("record").onclick=()=>{
+ stop();
+ draft=[];
+ controls();
+ state.textContent="Запись. Нажимайте разделы А и Б. «Стоп» отменяет новую запись.";
+};
+function finishRecording(){
+ if(!draft?.length)return stop("Нет переходов. Запись отменена.");
+ const events=draft;
+ stop();
+ load({version:3,events});
+}
+byId("finish").onclick=finishRecording;
+byId("export").onclick=()=>{
+ if(port||draft!==null||!steps.length)return;
+ const link=document.createElement("a");
+ link.href=URL.createObjectURL(FlowScenario.encode({version:3,events:scenario}));
+ link.download="flowpilot-training.json";
+ link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
 const date=new Date(),month=date.getMonth();
 date.setFullYear(date.getFullYear()+1);
 if(date.getMonth()!==month)date.setDate(0);
 byId("date").textContent=date.toLocaleDateString("ru");
 let steps=[],port=null,index=0,timer,interval,layout,running=false;
 function stop(reason="Остановлено. Подготовьте сценарий заново."){
+ revision++;
+ draft=null;
  clearTimeout(timer);
  running=false;
  play.disabled=true;
  const old=port;
  port=null;
  old?.disconnect();
+ controls();
  state.textContent=reason;
 }
 function load(data){
- const next=FlowScenario.parse(data).filter(s=>s.enabled);
+ const clean=FlowScenario.parse(data);
+ const next=clean.filter(s=>s.enabled);
  if(!next.length||next.some(s=>!["click","wait","checkpoint"].includes(s.action) ||
     !example.some(e=>e.selector===s.selector)))throw Error();
+ scenario=clean;
  steps=next;
+ controls();
  state.textContent="Учебных шагов: "+steps.length;
 }
 byId("sample").onclick=()=>{
@@ -32,15 +74,17 @@ byId("sample").onclick=()=>{
 };
 byId("file").onchange=async e=>{
  stop();
- steps=[];
+ const current=revision;
+ steps=[];scenario=[];
+ controls();
  const file=e.target.files[0];
+ e.target.value="";
+ state.textContent="Чтение сценария…";
  try{
   if(!file||file.size>20*1024*1024)throw Error();
   const data=JSON.parse(await file.text());
-  stop();
-  load(data);
- }catch{steps=[];stop("Допустимы только шаги учебного примера.");}
- e.target.value="";
+  if(revision===current)load(data);
+ }catch{if(revision===current)stop("Допустимы только шаги учебного примера.");}
 };
 function rect(b){
  const {x,y,width,height}=b.getBoundingClientRect();
@@ -58,7 +102,7 @@ function tick(retries=2){
   return;
  }
  const box=rect(button);
- if(matches.length!==1||matches[0]!==button||button.matches(":disabled")||
+ if(matches.length!==1||matches[0]!==button||button.matches(":disabled")||button.type!=="button"||button.form||button.closest("[inert]")||
     !button.checkVisibility({opacityProperty:true,visibilityProperty:true})||
     box.some((n,j)=>n!==layout[i][j])||
     document.elementFromPoint(box[0]+box[2]/2,box[1]+box[3]/2)!==button)
@@ -86,9 +130,11 @@ byId("arm").onclick=()=>{
  if(!steps.length||!Number.isInteger(interval)||interval<200||interval>5000)
   return stop("Выберите сценарий и паузу 200–5000 мс.");
  index=0;
- layout=targets.map(rect);
+ byId("section").textContent="Начало";
  const connection=chrome.runtime.connect({name:"training"});
  port=connection;
+ controls();
+ layout=targets.map(rect);
  connection.onDisconnect.addListener(()=>{
   void chrome.runtime.lastError;
   if(port===connection)stop("Нет связи. Подключите Windows и подготовьте заново.");
@@ -103,4 +149,4 @@ byId("arm").onclick=()=>{
 play.onclick=resume;
 byId("stop").onclick=()=>stop();
 for(const event of ["blur","pagehide","hashchange","popstate","resize","visibilitychange"])
- addEventListener(event,()=>{if(port)stop();});
+ addEventListener(event,()=>{if(port||draft!==null)stop();});

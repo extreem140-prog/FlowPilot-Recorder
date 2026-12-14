@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FlowPilot Recorder",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Local structural UI recorder and read-only inspection",
   "permissions": [
     "activeTab",
