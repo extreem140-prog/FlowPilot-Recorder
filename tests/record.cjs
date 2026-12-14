@@ -47,17 +47,25 @@ const fs=require("node:fs"),path=require("node:path");
    globalThis.presses=0;
    document.addEventListener("click",()=>globalThis.presses++);
   });
-  const arm=async()=>{
+  const arm=async(start=true)=>{
    await popup.evaluate(()=>document.getElementById("status").textContent="");
    await click("guide");
    await popup.waitForFunction(()=>document.getElementById("status").textContent!=="");
    assert.match(await popup.textContent("#status"),/Готово/);
-   await command("resume");
+   if(start)await command("resume");
   };
   const cue=visible=>page.waitForFunction(expected=>
     (document.querySelector("button").getAnimations().length>0)===expected,visible,{timeout:3000});
   await arm();
   await command("stop");
+  await page.waitForTimeout(450);
+  await cue(false);
+  await arm(false);
+  await page.evaluate(()=>{
+   const button=document.querySelector("button");
+   button.replaceWith(button.cloneNode(true));
+  });
+  await command("resume");
   await page.waitForTimeout(450);
   await cue(false);
   await arm();

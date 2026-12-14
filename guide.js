@@ -49,14 +49,19 @@
    cancelAnimationFrame(frame);
    animation?.cancel();
    if(++index===steps.length)return finish("done");
-   schedule();
+   if(pinTarget())schedule();
   }
   let initial;
-  function schedule(){
-   phase="waiting";
+  function pinTarget(){
+   // The native acknowledgement precedes delivery of F8 to the document.
+   // Bind the node before reporting readiness, never after the command arrives.
    const targets=document.querySelectorAll(steps[index].selector);
    if(targets.length>1)return finish("unsafe");
    initial=targets[0];
+   return true;
+  }
+  function schedule(){
+   phase="waiting";
    channel.postMessage({result:"waiting",index});
    timer=setTimeout(()=>find(retries),delay);
   }
@@ -100,6 +105,7 @@
      delay=m.delay;retries=m.retries;
      if(!steps.length||document.hidden||!Number.isInteger(delay)||delay<200||delay>5000||
         !Number.isInteger(retries)||retries<0||retries>5)return finish();
+     if(!pinTarget())return;
      phase="armed";
      channel.postMessage({result:"armed"});
     }else if(m.action==="resume"&&active()){
