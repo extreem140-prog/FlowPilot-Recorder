@@ -7,7 +7,7 @@ using Microsoft.Win32;
 namespace FlowPilot;
 public partial class MainWindow : Window {
  readonly ObservableCollection<Step> steps = new();
- static readonly Regex PathPattern = new(@"\A[a-z][a-z0-9]*:nth-of-type\([1-9][0-9]*\)( > [a-z][a-z0-9]*:nth-of-type\([1-9][0-9]*\))*\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+ static readonly Regex PathPattern = new(@"\A(?:html|body|div|span|a|button|input|select|textarea|label|fieldset|legend|table|tbody|thead|tr|td|th|ul|ol|li|section|article|main|nav|form|dialog|p|svg|path|i|strong|small|h1|h2|h3):nth-of-type\([1-9][0-9]{0,3}\)( > (?:html|body|div|span|a|button|input|select|textarea|label|fieldset|legend|table|tbody|thead|tr|td|th|ul|ol|li|section|article|main|nav|form|dialog|p|svg|path|i|strong|small|h1|h2|h3):nth-of-type\([1-9][0-9]{0,3}\))*\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
  public MainWindow(){InitializeComponent();Grid.ItemsSource=steps;PreviewKeyDown+=(sender,e)=>{if(e.Key==System.Windows.Input.Key.F9){Grid.CancelEdit();Status.Text="Редактирование остановлено. Автоматическое выполнение не подключено.";e.Handled=true;}else if(e.Key==System.Windows.Input.Key.F8){Status.Text="Автоматическое выполнение пока недоступно. Используйте инспектор Chrome.";e.Handled=true;}};}
  void Import(object sender,RoutedEventArgs e){
  var dlg=new OpenFileDialog{Filter="JSON (*.json)|*.json"};if(dlg.ShowDialog()!=true)return;
@@ -17,7 +17,7 @@ public partial class MainWindow : Window {
  var events=root.GetProperty("events");if(events.GetArrayLength()>5000)throw new InvalidDataException("Слишком много шагов");
  var next=new List<Step>();foreach(var item in events.EnumerateArray()){
  var action=item.GetProperty("action").GetString()??"";var selector=item.GetProperty("selector").GetString()??"";var tag=item.GetProperty("tag").GetString()??"";
- if(action is not ("click" or "field-change" or "dblclick")||selector.Length>12000||!PathPattern.IsMatch(selector)||!Regex.IsMatch(tag,@"\A[a-z][a-z0-9]*\z"))throw new InvalidDataException("Некорректный шаг");
+ if(action is not ("click" or "field-change" or "dblclick")||selector.Length>12000||!PathPattern.IsMatch(selector)||tag!=selector.Split(" > ").Last().Split(':')[0]||!Regex.IsMatch(tag,@"\A(?:html|body|div|span|a|button|input|select|textarea|label|fieldset|legend|table|tbody|thead|tr|td|th|ul|ol|li|section|article|main|nav|form|dialog|p|svg|path|i|strong|small|h1|h2|h3)\z"))throw new InvalidDataException("Некорректный шаг");
  next.Add(new Step{Action=action,Selector=selector,Tag=tag,Enabled=!item.TryGetProperty("enabled",out var enabled)||enabled.ValueKind!=JsonValueKind.False});}
  steps.Clear();foreach(var s in next)steps.Add(s);Status.Text=$"Импортировано: {steps.Count}";}
  catch(Exception ex){Status.Text="Ошибка импорта: "+ex.GetType().Name;}}
