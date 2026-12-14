@@ -27,7 +27,7 @@ jobs:
       - name: Check JavaScript
         shell: pwsh
         run: |
-          foreach ($file in @('trainer.js','scenario.js','storage.js','popup.js','recorder.js','editor.js','background.js')) {
+          foreach ($file in @('guide.js','trainer.js','scenario.js','storage.js','popup.js','recorder.js','editor.js','background.js')) {
             node --check $file
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
@@ -42,7 +42,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path out/extension -Force
-          Copy-Item manifest.json,trainer.html,trainer.js,scenario.js,storage.js,popup.html,popup.js,recorder.js,editor.html,editor.js,background.js,README.txt out/extension/
+          Copy-Item manifest.json,guide.js,trainer.html,trainer.js,scenario.js,storage.js,popup.html,popup.js,recorder.js,editor.html,editor.js,background.js,README.txt out/extension/
           Copy-Item native/Register-Bridge.ps1,native/Unregister-Bridge.ps1 out/native/
           Copy-Item Setup-FlowPilot.ps1,README.txt,PRIVACY.md,ACCEPTANCE.ru.md out/
       - name: Chrome extension with real native host
@@ -64,7 +64,7 @@ jobs:
           if (!(Test-Path $compiler)) { choco install innosetup -y --no-progress }
           & $compiler setup.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Compress-Archive out/* dist/FlowPilot-0.10.1-win-x64-portable.zip
+          Compress-Archive out/* dist/FlowPilot-0.11.0-win-x64-portable.zip
           Get-ChildItem dist -File | Get-FileHash -Algorithm SHA256 | ForEach-Object {
             "$($_.Hash)  $(Split-Path $_.Path -Leaf)"
           } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
@@ -72,7 +72,7 @@ jobs:
         run: ./tests/package.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: FlowPilot-0.10.1-Windows-x64
+          name: FlowPilot-0.11.0-Windows-x64
           compression-level: 0
           path: dist/
           if-no-files-found: error

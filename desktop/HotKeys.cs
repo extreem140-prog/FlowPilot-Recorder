@@ -40,7 +40,7 @@ public partial class MainWindow {
             return;
         }
         registered=true;
-        Status.Text=$"Тренажёр Chrome: {StartKey.SelectedItem} — запуск, {StopKey.SelectedItem} — стоп.";
+        Status.Text=$"Управление Chrome: {StartKey.SelectedItem} — запуск, {StopKey.SelectedItem} — стоп.";
     }
     IntPtr HotMessage(IntPtr hwnd,int message,IntPtr w,IntPtr l,ref bool handled){
         if(registered && message==0x312 && (w.ToInt32()==1 || w.ToInt32()==2)){
@@ -56,8 +56,8 @@ public partial class MainWindow {
         pending=request;
         try{
             bool sent=await LocalBridgeProbe.CheckAsync(command,request.Token);
-            if(pending==request)Status.Text=sent?"Команда передана мосту. Проверьте тренажёр Chrome.":"Нет подтверждения моста. Остановите тренажёр в Chrome.";
-        }catch(Exception){if(pending==request)Status.Text="Ошибка связи с тренажёром.";}
+            if(pending==request)Status.Text=sent?"Команда передана мосту. Проверьте вкладку Chrome.":"Нет подтверждения моста. Остановите сценарий в Chrome.";
+        }catch(Exception){if(pending==request)Status.Text="Ошибка связи с Chrome.";}
         finally{if(pending==request)pending=null;}
     }
 }

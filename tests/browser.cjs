@@ -1,25 +1,8 @@
 const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 (async()=>{
- const real=process.env.GITHUB_ACTIONS==="true" && process.platform==="win32";
+ const {real,setupBridge}=require("./bridge-helper.cjs");
  const root=real?require("node:path").resolve("out/extension"):process.cwd();
- function pipe(action,attempt=0){
-  return new Promise((resolve,reject)=>{
-   const code=action==="resume"?2:3;
-   const socket=require("node:net").connect("\\\\.\\pipe\\FlowPilot.Status.v1");
-   socket.setTimeout(3000,()=>socket.destroy(Error("IPC timeout")));
-   socket.once("connect",()=>socket.write(Buffer.from([code])));
-   socket.once("error",err=>{
-    if(["EBUSY","ENOENT"].includes(err.code)&&attempt<10)
-     setTimeout(()=>resolve(pipe(action,attempt+1)),25);
-    else reject(err);
-   });
-   socket.once("data",data=>{
-    socket.destroy();
-    if(data[0]===code)resolve();else reject(Error("IPC error"));
-   });
-  });
- }
  const context=await chromium.launchPersistentContext("",{
   executablePath:process.env.CHROMIUM,channel:"chromium",ignoreDefaultArgs:["--disable-extensions"],
   args:["--disable-extensions-except="+root,"--load-extension="+root]
@@ -31,14 +14,7 @@ const assert=require("node:assert/strict");
   page.setDefaultTimeout(3500);
   await page.goto("chrome-extension://"+origin+"/trainer.html");
   // Fake only the native host at the worker boundary.
-  if(real)require("node:child_process").execFileSync("pwsh",["-File","native/Register-Bridge.ps1","-ExtensionId",origin,"-Executable","out/native/FlowPilot.Bridge.exe"]);
-  else await worker.evaluate(()=>{
-   chrome.runtime.connectNative=()=>({
-    onMessage:{addListener:f=>globalThis.receive=f},
-    onDisconnect:{addListener:f=>globalThis.drop=f},
-    postMessage:()=>globalThis.receive({ok:true,status:"ready",protocol:1}),disconnect(){}
-   });
-  });
+  const command=await setupBridge(worker);
   await page.click("#record");
   await page.click("main button:first-child");
   await page.click("main button:nth-child(2)");
@@ -92,7 +68,7 @@ const assert=require("node:assert/strict");
   await page.setInputFiles("#file",{...fixture,buffer:editedData});
   await page.getByText("Учебных шагов: 3").waitFor();
   await page.fill("#delay","250");
-  const command=real?pipe:action=>worker.evaluate(action=>globalThis.receive({protocol:1,action}),action);
+
   const arm=async()=>{
    await page.click("#arm");
    await page.waitForSelector("#play:enabled");

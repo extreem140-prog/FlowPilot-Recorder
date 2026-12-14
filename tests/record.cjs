@@ -32,6 +32,60 @@ const fs=require("node:fs"),path=require("node:path");
   const recorded=await worker.evaluate(()=>chrome.storage.local.get("events"));
   await popup.setInputFiles("#scenario",{name:"fixture.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({version:3,...recorded}))});
   await popup.getByText(/Сценарий загружен/).waitFor();
+  const {real,setupBridge}=require("./bridge-helper.cjs");
+  const command=await setupBridge(worker);
+  const click=id=>popup.evaluate(id=>document.getElementById(id).click(),id);
+  await click("bridge");
+  for(let i=0;i<40;i++){
+   await click("bridgeStatus");
+   if((await popup.textContent("#status")).includes("подключён"))break;
+   await page.waitForTimeout(150);
+  }
+  assert.match(await popup.textContent("#status"),/подключён/);
+  await popup.evaluate(()=>document.getElementById("guideDelay").value="200");
+  await page.evaluate(()=>{
+   globalThis.presses=0;
+   document.addEventListener("click",()=>globalThis.presses++);
+  });
+  const arm=async()=>{
+   await popup.evaluate(()=>document.getElementById("status").textContent="");
+   await click("guide");
+   await popup.waitForFunction(()=>document.getElementById("status").textContent!=="");
+   assert.match(await popup.textContent("#status"),/Готово/);
+   await command("resume");
+  };
+  const cue=visible=>page.waitForFunction(expected=>
+    (document.querySelector("button").getAnimations().length>0)===expected,visible,{timeout:3000});
+  await arm();
+  await command("stop");
+  await page.waitForTimeout(450);
+  await cue(false);
+  await arm();
+  await page.evaluate(()=>{
+   const button=document.querySelector("button");
+   button.replaceWith(button.cloneNode(true));
+  });
+  await page.waitForTimeout(450);
+  await cue(false);
+  await arm();
+  await cue(true);
+  await command("resume");
+  await cue(false);
+  await arm();
+  await cue(true);
+  await page.evaluate(()=>{
+   const button=document.querySelector("button");
+   button.replaceWith(button.cloneNode(true));
+  });
+  await page.waitForTimeout(150);
+  await command("resume");
+  await page.waitForTimeout(300);
+  await cue(false);
+  await arm();
+  await cue(true);
+  if(real)await worker.evaluate(()=>disconnect());else await worker.evaluate(()=>globalThis.drop());
+  await cue(false);
+  assert.equal(await page.evaluate(()=>globalThis.presses),0);
   await page.reload();
   await popup.evaluate(()=>document.querySelector("#next").click());
   await popup.getByText(/Страница изменилась/).waitFor();
