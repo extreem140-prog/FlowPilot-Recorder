@@ -58,3 +58,28 @@ try{
     if(!(Test-Free 120)){throw 'Partial registration left after conflict'}
   }finally{Close-Editor $app}
 }finally{[void][KeysTest]::UnregisterHotKey([IntPtr]::Zero,98)}
+
+# Check startup with alternate bindings and a corrupted preference in an isolated runner.
+if($env:GITHUB_ACTIONS -eq 'true'){
+  $library=Join-Path $env:LOCALAPPDATA 'FlowPilot\Library'
+  $settings=Join-Path $library 'hotkeys.bin'
+  if(Test-Path -LiteralPath $settings){throw 'Expected a clean runner profile'}
+  New-Item -ItemType Directory -Path $library -Force | Out-Null
+  try{
+    [IO.File]::WriteAllBytes($settings,[byte[]]@(1,5,6))
+    $app=Start-Editor
+    try{
+      if((Test-Free 117) -or (Test-Free 118) -or !(Test-Free 119) -or !(Test-Free 120)){
+        throw 'Custom F6/F7 pair was not restored'
+      }
+    }finally{Close-Editor $app}
+    if(!(Test-Free 117) -or !(Test-Free 118)){throw 'Custom hotkeys not released'}
+    [IO.File]::WriteAllBytes($settings,[byte[]]@(1,1,1))
+    $app=Start-Editor
+    try{
+      if((Test-Free 119) -or (Test-Free 120)){throw 'Invalid preference did not fall back to F8/F9'}
+    }finally{Close-Editor $app}
+  }finally{
+    if(Test-Path -LiteralPath $settings){Remove-Item -LiteralPath $settings}
+  }
+}

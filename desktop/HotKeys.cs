@@ -10,17 +10,19 @@ public partial class MainWindow {
     static extern bool UnregisterHotKey(IntPtr window, int id);
     IntPtr handle;
     bool registered;
+    int activeStart, activeStop;
     CancellationTokenSource? pending;
 
     void InitializeKeys(){
         var keys=Enumerable.Range(1,12).Select(i=>"F"+i).ToArray();
         StartKey.ItemsSource=StopKey.ItemsSource=keys;
-        StartKey.SelectedIndex=7;
-        StopKey.SelectedIndex=8;
+        var saved=store.ReadKeys();
+        StartKey.SelectedIndex=saved.start;
+        StopKey.SelectedIndex=saved.stop;
         SourceInitialized+=(_,_)=>{
             handle=new WindowInteropHelper(this).Handle;
             HwndSource.FromHwnd(handle).AddHook(HotMessage);
-            ApplyKeys(this,new RoutedEventArgs());
+            ConfigureKeys(false);
         };
         Closed+=(_,_)=>{ReleaseKeys(); SendControl(3);};
     }
@@ -29,18 +31,54 @@ public partial class MainWindow {
         UnregisterHotKey(handle,1);
         UnregisterHotKey(handle,2);
     }
-    void ApplyKeys(object sender,RoutedEventArgs e){
-        if(registered) SendControl(3);
-        ReleaseKeys();
-        if(StartKey.SelectedIndex==StopKey.SelectedIndex ||
-           !RegisterHotKey(handle,2,0x4000,(uint)(112+StopKey.SelectedIndex)) ||
-           !RegisterHotKey(handle,1,0x4000,(uint)(112+StartKey.SelectedIndex))){
+    bool RegisterPair(int start,int stop){
+        if(!LocalStore.ValidKeys(start,stop))return false;
+        if(!RegisterHotKey(handle,2,0x4000,(uint)(112+stop)) ||
+           !RegisterHotKey(handle,1,0x4000,(uint)(112+start))){
             ReleaseKeys();
-            Status.Text="Клавиши совпадают или заняты. Запуск отключён. Выберите другую пару.";
-            return;
+            return false;
         }
+        activeStart=start;
+        activeStop=stop;
         registered=true;
-        Status.Text=$"Управление Chrome: {StartKey.SelectedItem} — запуск, {StopKey.SelectedItem} — стоп.";
+        return true;
+    }
+    void ApplyKeys(object sender,RoutedEventArgs e)=>ConfigureKeys(true);
+    void DefaultKeys(object sender,RoutedEventArgs e){
+        StartKey.SelectedIndex=7;
+        StopKey.SelectedIndex=8;
+        ConfigureKeys(true);
+    }
+    void StopPlayback(object sender,RoutedEventArgs e)=>SendControl(3);
+    void ConfigureKeys(bool persist){
+        int start=StartKey.SelectedIndex, stop=StopKey.SelectedIndex;
+        bool hadKeys=registered;
+        if(hadKeys && (start!=activeStart || stop!=activeStop)){
+            SendControl(3);
+            ReleaseKeys();
+        }
+        if(!registered && !RegisterPair(start,stop)){
+            if(hadKeys && RegisterPair(activeStart,activeStop)){
+                StartKey.SelectedIndex=activeStart;
+                StopKey.SelectedIndex=activeStop;
+                Status.Text="Пара недоступна. Прежние клавиши восстановлены.";
+            }else{
+                Status.Text="Клавиши совпадают или заняты. Выберите другую пару.";
+            }
+        }else{
+            Status.Text="Горячие клавиши включены.";
+            if(persist){
+                try{
+                    store.SaveKeys(start,stop);
+                    Status.Text="Клавиши сохранены для следующих запусков.";
+                }catch(Exception){
+                    Status.Text="Не удалось сохранить настройки. Клавиши действуют до закрытия программы.";
+                }
+            }
+        }
+        ActiveKeys.Text=registered
+            ? $"Пуск — F{activeStart+1}   •   Стоп — F{activeStop+1}"
+            : "Горячие клавиши отключены";
     }
     IntPtr HotMessage(IntPtr hwnd,int message,IntPtr w,IntPtr l,ref bool handled){
         if(registered && message==0x312 && (w.ToInt32()==1 || w.ToInt32()==2)){
