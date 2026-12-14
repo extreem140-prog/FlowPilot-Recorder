@@ -1,0 +1,13 @@
+"use strict";
+const $=id=>document.getElementById(id);
+let steps=[];
+const allowed=new Set(["click","field-change","dblclick"]);
+const structural=/^[a-z][a-z0-9]*:nth-of-type\([1-9][0-9]*\)( > [a-z][a-z0-9]*:nth-of-type\([1-9][0-9]*\))*$/;
+function normalize(e){if(!e||!allowed.has(e.action)||typeof e.selector!=="string"||e.selector.length>12000||!structural.test(e.selector)||typeof e.tag!=="string"||!/^[a-z][a-z0-9]*$/.test(e.tag))throw Error("Недопустимый шаг");return {action:e.action,selector:e.selector,tag:e.tag,enabled:e.enabled!==false};}
+function parse(data){if(!data||![1,2,3].includes(data.version)||!Array.isArray(data.events)||data.events.length>5000)throw Error("Неподдерживаемый формат");return data.events.map(normalize);}
+function message(t){$("status").textContent=t;}
+function button(label,fn,disabled=false){const b=document.createElement("button");b.textContent=label;b.disabled=disabled;b.onclick=fn;return b;}
+function render(){const body=$("rows");body.replaceChildren();steps.forEach((s,i)=>{const tr=document.createElement("tr");for(const value of [i+1,s.action+" / "+s.tag,s.selector]){const td=document.createElement("td");td.textContent=value;tr.append(td);}tr.children[2].className="path";const td=document.createElement("td");const c=document.createElement("input");c.type="checkbox";c.checked=s.enabled;c.setAttribute("aria-label","Включить шаг "+(i+1));c.onchange=()=>{s.enabled=c.checked;};td.append(c,button("↑",()=>{[steps[i-1],steps[i]]=[steps[i],steps[i-1]];render();},i===0),button("↓",()=>{[steps[i+1],steps[i]]=[steps[i],steps[i+1]];render();},i===steps.length-1),button("Удалить",()=>{steps.splice(i,1);render();}));tr.append(td);body.append(tr);});}
+$("file").onchange=async()=>{try{const f=$("file").files[0];if(!f)return;if(f.size>20*1024*1024)throw Error("Файл слишком большой");const next=parse(JSON.parse(await f.text()));steps=next;render();message("Импортировано: "+steps.length);}catch(e){message("Ошибка импорта: "+e.message);}finally{$("file").value="";}};
+$("check").onclick=()=>{try{steps.forEach(normalize);message("Структура корректна. Включено: "+steps.filter(s=>s.enabled).length+". Это не проверка соответствия реальному интерфейсу.");}catch(e){message(e.message);}};
+$("save").onclick=()=>{try{const events=steps.map(normalize);const u=URL.createObjectURL(new Blob([JSON.stringify({version:3,events},null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download="flowpilot-scenario.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}catch(e){message(e.message);}};
