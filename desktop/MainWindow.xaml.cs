@@ -8,7 +8,7 @@ namespace FlowPilot;
 public partial class MainWindow : Window {
  readonly ObservableCollection<Step> steps = new();
  static readonly Regex PathPattern = new(@"\A[a-z][a-z0-9]*:nth-of-type\([1-9][0-9]*\)( > [a-z][a-z0-9]*:nth-of-type\([1-9][0-9]*\))*\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
- public MainWindow(){InitializeComponent();Grid.ItemsSource=steps;}
+ public MainWindow(){InitializeComponent();Grid.ItemsSource=steps;PreviewKeyDown+=(sender,e)=>{if(e.Key==System.Windows.Input.Key.F9){Grid.CancelEdit();Status.Text="Редактирование остановлено. Автоматическое выполнение не подключено.";e.Handled=true;}else if(e.Key==System.Windows.Input.Key.F8){Status.Text="Автоматическое выполнение пока недоступно. Используйте инспектор Chrome.";e.Handled=true;}};}
  void Import(object sender,RoutedEventArgs e){
  var dlg=new OpenFileDialog{Filter="JSON (*.json)|*.json"};if(dlg.ShowDialog()!=true)return;
  try{if(new FileInfo(dlg.FileName).Length>20*1024*1024)throw new InvalidDataException("Файл слишком большой");
