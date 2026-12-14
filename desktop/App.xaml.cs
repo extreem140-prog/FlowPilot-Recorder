@@ -1,0 +1,1 @@
+namespace FlowPilot; public partial class App : System.Windows.Application { }
