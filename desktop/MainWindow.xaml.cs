@@ -36,6 +36,12 @@ public partial class MainWindow : Window {
  if(picker.ShowDialog()!=true)return;
  try{BridgeSetup.Register(idBox.Text.Trim(),picker.FileName);Status.Text="Регистрация выполнена. Проверьте соединение в расширении Chrome.";}catch(Exception ex){Status.Text="Ошибка настройки: "+ex.GetType().Name;}
  }
+ async void CheckAll(object sender,RoutedEventArgs e){
+ var valid=steps.All(s=>s.Action is ("click" or "field-change" or "dblclick") && s.Selector.Length<=12000 && PathPattern.IsMatch(s.Selector) && s.Tag==s.Selector.Split(" > ").Last().Split(':')[0]);
+ if(!valid){Status.Text="Сценарий содержит недопустимые шаги.";return;}
+ var count=steps.Count(s=>s.Enabled);
+ try{var ready=await LocalBridgeProbe.CheckAsync();Status.Text=$"Активных шагов: {count}. Структура корректна. Bridge: "+(ready?"доступен":"отключён")+". Действия не выполнялись.";}catch(Exception){Status.Text="Не удалось проверить Bridge.";}
+ }
  void ClearScenario(object sender,RoutedEventArgs e){Grid.CancelEdit();steps.Clear();Status.Text="Сценарий очищен из рабочего окна.";} 
  void Up(object sender,RoutedEventArgs e){int i=Grid.SelectedIndex;if(i>0){steps.Move(i,i-1);Grid.SelectedIndex=i-1;}}
  void Down(object sender,RoutedEventArgs e){int i=Grid.SelectedIndex;if(i>=0&&i<steps.Count-1){steps.Move(i,i+1);Grid.SelectedIndex=i+1;}}
