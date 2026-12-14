@@ -1,9 +1,9 @@
 const status=document.getElementById("status"),list=document.getElementById("steps");
 async function tab(){return (await chrome.tabs.query({active:true,currentWindow:true}))[0];}
-async function run(fn){try{await fn()}catch(e){status.textContent="Ошибка: "+e.message}}
+async function run(fn){try{await fn()}catch(e){status.textContent="Ошибка операции. Проверьте настройки и формат сценария."}}
 async function send(action,extra={}){const t=await tab();return chrome.tabs.sendMessage(t.id,{action,...extra});}
 async function inject(){const t=await tab();await chrome.scripting.executeScript({target:{tabId:t.id},files:["recorder.js"]});}
-async function refresh(){const {events=[]}=await chrome.storage.local.get("events");list.replaceChildren();for(const [i,e] of events.entries()){const o=document.createElement("option");o.value=String(i);o.textContent=(i+1)+". "+e.action+" / "+e.tag;list.append(o);}return events;}
+async function refresh(){const {events=[]}=await chrome.storage.local.get("events");const clean=events.filter(e=>e&&["click","field-change","dblclick"].includes(e.action)&&typeof e.selector==="string"&&e.selector.length<=12000&&/^[a-z][a-z0-9]*:nth-of-type\([1-9][0-9]*\)( > [a-z][a-z0-9]*:nth-of-type\([1-9][0-9]*\))*$/.test(e.selector)&&typeof e.tag==="string"&&e.tag===e.selector.split(" > ").pop().split(":")[0]).map(e=>({action:e.action,selector:e.selector,tag:e.tag}));await chrome.storage.local.set({events:clean});list.replaceChildren();for(const [i,e] of clean.entries()){const o=document.createElement("option");o.value=String(i);o.textContent=(i+1)+". "+e.action+" / "+e.tag;list.append(o);}return clean;}
 document.getElementById("start").onclick=()=>run(async()=>{await inject();await send("start");status.textContent="Запись включена";});
 document.getElementById("stop").onclick=()=>run(async()=>{const r=await send("stop");await refresh();status.textContent=r.ok?"Запись остановлена":"Ошибка сохранения записи";});
 document.getElementById("clear").onclick=()=>run(async()=>{try{await send("stop")}catch{}await chrome.storage.local.remove("events");await refresh();status.textContent="Запись очищена";});
